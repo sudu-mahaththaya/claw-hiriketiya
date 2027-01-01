@@ -234,6 +234,73 @@ const TRACK_TYPES = new Set(['ticket_click', 'whatsapp_click', 'map_click', 'vip
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+/* Security headers for every response. */
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://www.google-analytics.com https://analytics.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  );
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
+/* Simple in-memory rate limiter factory. */
+function createRateLimiter({ windowMs, max, keyPrefix = '' }) {
+  const store = new Map();
+  return (req, res, next) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = keyPrefix + ip;
+    const now = Date.now();
+    let entry = store.get(key);
+    if (!entry || entry.resetAt <= now) {
+      entry = { count: 0, resetAt: now + windowMs };
+      store.set(key, entry);
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      res.setHeader('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
+      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+    }
+    if (store.size > 5000) {
+      for (const [k, v] of store) if (v.resetAt <= now) store.delete(k);
+    }
+    next();
+  };
+}
+
+const apiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 300 });
+app.use('/api', apiLimiter);
+
+/* Block cross-site form posts to the JSON API. */
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+    const ct = String(req.headers['content-type'] || '');
+    if (ct && !ct.includes('application/json') && !ct.includes('multipart/form-data')) {
+      return res.status(415).json({ error: 'Unsupported content type.' });
+    }
+    if (!ct) return res.status(415).json({ error: 'Unsupported content type.' });
+  }
+  if (req.method === 'DELETE') {
+    const ct = String(req.headers['content-type'] || '');
+    if (ct && !ct.includes('application/json') && !ct.includes('multipart/form-data')) {
+      return res.status(415).json({ error: 'Unsupported content type.' });
+    }
+  }
+  next();
+});
+
+app.use('/api/staff', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
 app.use(express.json({ limit: '1mb' }));
 
 /* ------------------------------------------------------------------ */
@@ -603,7 +670,8 @@ app.get('/api/public/events/:slug', (req, res) => {
   });
 });
 
-app.post('/api/track', (req, res) => {
+const trackLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 60, keyPrefix: 'track:' });
+app.post('/api/track', trackLimiter, (req, res) => {
   const body = req.body || {};
   const type = String(body.type || '');
   if (!TRACK_TYPES.has(type)) return res.status(204).end();
@@ -1137,7 +1205,7 @@ app.post('/api/staff/media', requireStaff, upload.single('file'), async (req, re
   const outputPath = path.join(uploadsDir, filename);
   let info;
   try {
-    info = await sharp(req.file.buffer, { animated: false })
+    info = await sharp(req.file.buffer, { animated: false, limitInputPixels: 25000000 })
       .rotate()
       .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 88 })
@@ -1486,7 +1554,12 @@ app.post('/api/reservations', (req, res) => {
   const guests = text(body.guests, { label: 'Guests', max: 40 });
   const area = text(body.area, { label: 'Area', max: 40 });
   const notes = text(body.notes, { label: 'Notes', max: 500, multiline: true });
-  const kind = text(body.kind, { label: 'Kind', max: 20 }) || 'table';
+  const kindRaw = (text(body.kind, { label: 'Kind', max: 20 }) || 'table').toLowerCase();
+  const RESERVATION_KINDS = new Set(['table', 'vip', 'general']);
+  if (!RESERVATION_KINDS.has(kindRaw)) throw new HttpError('That request type is not valid.');
+  const kind = kindRaw;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError('Enter a valid email address.');
+  if (phone && !/^[-+()\s\d]{7,40}$/.test(phone)) throw new HttpError('Enter a valid phone number.');
   const rawEventId = Number(body.eventId);
   const eventRow = Number.isInteger(rawEventId) ? db.prepare('SELECT id FROM events WHERE id = ?').get(rawEventId) : null;
   const now = nowIso();
@@ -1548,7 +1621,7 @@ app.get('/api/staff/reservations/export.csv', requireStaff, (req, res) => {
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="claw-reservations-${stamp}.csv"`);
-  res.send(lines.join('\\r\\n') + '\\r\\n');
+  res.send(lines.join('\r\n') + '\r\n');
 });
 
 /* ------------------------------------------------------------------ */
@@ -1601,6 +1674,10 @@ app.post('/api/staff/restore', requireStaff, restoreUpload.single('file'), (req,
   let source;
   try {
     source = new DatabaseSync(tempPath, { readOnly: true });
+    const integrityRow = source.prepare('PRAGMA integrity_check').get();
+    if (!integrityRow || String(integrityRow.integrity_check).toLowerCase() !== 'ok') {
+      throw new HttpError('That file is not a valid CLAW backup.', 400);
+    }
     const requiredTables = ['settings', 'media', 'artists', 'events', 'gallery_items', 'site_content'];
     const existing = source
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -1630,6 +1707,7 @@ app.post('/api/staff/restore', requireStaff, restoreUpload.single('file'), (req,
         if (!existing.includes(table)) continue;
         db.prepare(`DELETE FROM ${table}`).run();
         const columns = source.prepare(`PRAGMA table_info(${table})`).all().map((row) => String(row.name));
+        if (columns.some((column) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(column))) throw new HttpError('That backup file is not valid.', 400);
         if (columns.length === 0) continue;
         const placeholders = columns.map(() => '?').join(', ');
         const insert = db.prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${placeholders})`);
