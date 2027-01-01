@@ -88,6 +88,10 @@ export function eventTimesFromLocal(date, doors, end) {
   return { startsAt: start.toISOString(), endsAt: finish.toISOString() };
 }
 
+/**
+ * Converts a string into a URL-safe slug.
+ * Strips diacritics, lowercases, and replaces non-alphanumeric chars with hyphens.
+ */
 export function slugify(value) {
   return String(value || '')
     .normalize('NFKD')
