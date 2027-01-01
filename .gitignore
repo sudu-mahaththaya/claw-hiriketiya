@@ -18,3 +18,7 @@ data
 
 # Rust build artifacts
 rust/*/target/
+
+# Local assets (not for repo)
+usefull_assest/
+.claude/
