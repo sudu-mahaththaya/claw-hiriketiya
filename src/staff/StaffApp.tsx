@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   BarChart3,
   CalendarDays,
+  ClipboardList,
   CheckCircle2,
   ExternalLink,
   FileText,
@@ -17,16 +18,23 @@ import {
   Settings as SettingsIcon,
   ShieldCheck,
   UserRound,
+  Wrench,
 } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
 import type { AnalyticsResponse, StaffOverview, Settings } from '../lib/types';
 import { StaffContext, useStaff } from './context';
 import { Notice, PageHead, StatusBadge, formatLongDateTime } from './ui';
-import { EventEditorPage, EventsListPage, NewEventPage } from './EventsAdmin';
-import { ArtistsPage, MediaPage } from './LibraryAdmin';
-import { GalleryPage } from './GalleryAdmin';
-import { ContentPage } from './ContentAdmin';
-import AnalyticsPage from './AnalyticsPage';
+import { lazy, Suspense } from 'react';
+const EventsListPage = lazy(() => import('./EventsAdmin').then((m) => ({ default: m.EventsListPage })));
+const NewEventPage = lazy(() => import('./EventsAdmin').then((m) => ({ default: m.NewEventPage })));
+const EventEditorPage = lazy(() => import('./EventsAdmin').then((m) => ({ default: m.EventEditorPage })));
+const ArtistsPage = lazy(() => import('./LibraryAdmin').then((m) => ({ default: m.ArtistsPage })));
+const MediaPage = lazy(() => import('./LibraryAdmin').then((m) => ({ default: m.MediaPage })));
+const GalleryPage = lazy(() => import('./GalleryAdmin').then((m) => ({ default: m.GalleryPage })));
+const ContentPage = lazy(() => import('./ContentAdmin').then((m) => ({ default: m.ContentPage })));
+const AnalyticsPage = lazy(() => import('./AnalyticsPage').then((m) => ({ default: m.default })));
+const ReservationsPage = lazy(() => import('./ReservationsAdmin').then((m) => ({ default: m.default })));
+const OperationsPage = lazy(() => import('./OperationsAdmin').then((m) => ({ default: m.default })));
 
 type StaffUser = { id: number; username: string };
 
@@ -156,6 +164,7 @@ export default function StaffApp() {
   return (
     <StaffContext.Provider value={contextValue}>
       <StaffShell user={user} onSignOut={() => void signOut()} toastMessage={toastMessage}>
+        <Suspense fallback={<StaffLoading label="Opening…" />}>
         <Routes>
           <Route index element={<OverviewPage />} />
           <Route path="events" element={<EventsListPage />} />
@@ -163,12 +172,15 @@ export default function StaffApp() {
           <Route path="events/:id" element={<EventEditorPage />} />
           <Route path="gallery" element={<GalleryPage />} />
           <Route path="content" element={<ContentPage />} />
+          <Route path="reservations" element={<ReservationsPage />} />
           <Route path="artists" element={<ArtistsPage />} />
           <Route path="media" element={<MediaPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="operations" element={<OperationsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/staff" replace />} />
         </Routes>
+      </Suspense>
       </StaffShell>
     </StaffContext.Provider>
   );
@@ -195,6 +207,8 @@ const STAFF_NAV = [
   { to: '/staff/events', label: 'Events', icon: CalendarDays, end: false },
   { to: '/staff/gallery', label: 'Gallery', icon: LayoutGrid, end: false },
   { to: '/staff/content', label: 'Content', icon: FileText, end: false },
+  { to: '/staff/reservations', label: 'Reservations', icon: ClipboardList, end: false },
+  { to: '/staff/operations', label: 'Operations', icon: Wrench, end: false },
   { to: '/staff/artists', label: 'Artists', icon: UserRound, end: false },
   { to: '/staff/media', label: 'Media', icon: Images, end: false },
   { to: '/staff/analytics', label: 'Analytics', icon: BarChart3, end: false },

@@ -134,6 +134,7 @@ export default function ClubExperiencePage() {
     notes: '',
   }));
   const [invalid, setInvalid] = useState<{ name?: boolean; date?: boolean }>({});
+  const [savingReservation, setSavingReservation] = useState(false);
   const closeLbRef = useRef<HTMLButtonElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const toastTimer = useRef<number | null>(null);
@@ -151,11 +152,20 @@ export default function ClubExperiencePage() {
         cls: i === 0 || i === 3 || i === 5 || i === 7 || i >= 8 ? 'w2' : '',
       }))
     : GALLERY_FALLBACK.map((item) => ({ ...item, alt: item.cap }));
-  const primary = upcoming[0] || null;
-  const ticketsBase = primary?.ticketUrl || TICKETS_FALLBACK;
+  const livePrimary = upcoming[0] || null;
+  const ticketsBase = livePrimary?.ticketUrl || TICKETS_FALLBACK;
   const waDirect = whatsappLink(settings, 'Hello CLAW, I have a question about CLAW Hiriketiya.');
   const waNext = whatsappLink(settings, 'Hello CLAW Hiriketiya, when is the next event? Please let me know.');
-  const vipEffectiveDate = vipDate || primary?.dateKey || colomboToday();
+  const vipEffectiveDate = vipDate || livePrimary?.dateKey || colomboToday();
+  const previewMode = new URLSearchParams(window.location.search).get('preview');
+  const primary = useMemo(() => {
+    if (!livePrimary) return null;
+    if (previewMode === 'sold-out') return { ...livePrimary, ticketStatus: 'sold_out' as const, ticketsOnSale: false };
+    if (previewMode === 'doors-only') return { ...livePrimary, ticketStatus: 'doors_only' as const, ticketsOnSale: false };
+    if (previewMode === 'after-event') return { ...livePrimary, status: 'archived' as const, archived: true, isLive: false };
+    if (previewMode === 'empty') return null;
+    return livePrimary;
+  }, [livePrimary, previewMode]);
 
   /* Load live events so Next Night, Tickets and Past nights always match the staff desk. */
   useEffect(() => {
@@ -338,7 +348,36 @@ export default function ClubExperiencePage() {
     [vipEffectiveDate, vipGuests],
   );
 
-  const submitReserve = (e: FormEvent) => {
+
+  const saveReservationDraft = useCallback(async (payload: Record<string, unknown>) => {
+    try {
+      await api('/api/reservations', { method: 'POST', body: payload });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const enquireVip = useCallback(
+    async (type: string, index: number) => {
+      const saved = await saveReservationDraft({
+        kind: 'vip',
+        name: 'VIP enquiry',
+        date: vipEffectiveDate,
+        guests: vipGuests,
+        area: 'VIP',
+        notes: `VIP table enquiry: ${type}`,
+        eventId: primary?.id ?? null,
+      });
+      const url = whatsappLink(settings, vipMessage(type));
+      window.open(url, '_blank', 'noopener,noreferrer');
+      track('vip_click', `club_vip_${index + 1}`, primary?.id);
+      showToast(saved ? 'VIP enquiry saved.' : 'WhatsApp is opening.', saved ? 'Your enquiry was saved before WhatsApp opened.' : 'The draft could not be saved, but WhatsApp is opening.');
+    },
+    [primary, settings, vipEffectiveDate, vipGuests, saveReservationDraft, showToast, vipMessage],
+  );
+
+  const submitReserve = async (e: FormEvent) => {
     e.preventDefault();
     const nextInvalid = { name: !draft.name.trim(), date: !draft.date };
     setInvalid(nextInvalid);
@@ -346,10 +385,28 @@ export default function ClubExperiencePage() {
       window.setTimeout(() => document.getElementById(nextInvalid.name ? 'club-rName' : 'club-rDate')?.focus(), 20);
       return;
     }
+    setSavingReservation(true);
+    const saved = await saveReservationDraft({
+      kind: 'table',
+      name: draft.name.trim(),
+      phone: draft.phone.trim(),
+      date: draft.date,
+      time: draft.time,
+      guests: draft.guests,
+      area: draft.area,
+      notes: draft.notes.trim(),
+      eventId: primary?.id ?? null,
+    });
     const url = whatsappLink(settings, reserveMessage);
     window.open(url, '_blank', 'noopener,noreferrer');
     track('whatsapp_click', 'club_reserve', primary?.id);
-    showToast('Request ready.', 'WhatsApp is opening — press send. The team confirms by reply.');
+    showToast(
+      saved ? 'Request saved.' : 'Request ready.',
+      saved
+        ? 'Your request was saved. WhatsApp is opening — press send. The team confirms by reply.'
+        : 'WhatsApp is opening — press send. The draft could not be saved, but you can still send it.',
+    );
+    setSavingReservation(false);
   };
 
   const emailReserve = (e: ReactMouseEvent<HTMLAnchorElement>) => {
@@ -775,16 +832,14 @@ export default function ClubExperiencePage() {
                   <p className="club-eyebrow">{['I', 'II', 'III', 'IV', 'V'][i] || String(i + 1)} — Enquiry</p>
                   <h4>{v.title}</h4>
                   <p>{v.text}</p>
-                  <a
+                  <button
+                    type="button"
                     className="club-btn club-btn-ghost"
-                    href={whatsappLink(settings, vipMessage(v.title))}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     data-vip={v.title}
-                    onClick={() => track('vip_click', `club_vip_${i + 1}`, primary?.id)}
+                    onClick={() => void enquireVip(v.title, i)}
                   >
                     Enquire on WhatsApp <ArrowRight aria-hidden="true" />
-                  </a>
+                  </button>
                 </article>
               ))}
             </div>
@@ -1016,8 +1071,8 @@ export default function ClubExperiencePage() {
                     onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
                   />
                 </div>
-                <button type="submit" className="club-btn club-btn-gold">
-                  Send request on WhatsApp <ArrowRight aria-hidden="true" />
+                <button type="submit" className="club-btn club-btn-gold" disabled={savingReservation}>
+                  {savingReservation ? 'Saving request…' : 'Send request on WhatsApp'} <ArrowRight aria-hidden="true" />
                 </button>
                 <div className="club-form-foot">
                   <span>No payment is taken here.</span>

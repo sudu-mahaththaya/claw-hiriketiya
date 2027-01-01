@@ -29,10 +29,12 @@ export function Notice({
   tone = 'info',
   children,
   role,
+  className = '',
 }: {
   tone?: 'info' | 'error' | 'success' | 'warning';
   children: ReactNode;
   role?: 'alert' | 'status';
+  className?: string;
 }) {
   const styles =
     tone === 'error'
@@ -43,7 +45,7 @@ export function Notice({
           ? 'border-[var(--gold)] bg-[var(--gold)]/[0.14] text-[var(--ink)]'
           : 'border-[var(--gold)]/70 bg-[var(--panel)] text-[var(--ink)]/80';
   return (
-    <div role={role} className={`border px-4 py-3 text-sm leading-relaxed ${styles}`}>
+    <div role={role} className={`border px-4 py-3 text-sm leading-relaxed ${styles} ${className}`}>
       {children}
     </div>
   );

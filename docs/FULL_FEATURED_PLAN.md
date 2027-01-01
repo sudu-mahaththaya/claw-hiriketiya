@@ -26,7 +26,14 @@ Goal: let staff control the public home-page gallery without code edits.
 - Public home page reads gallery frames from the public API, with the original design list as fallback.
 - Block deletion of media files that are still used in the gallery.
 
-## Next phases
+## Completed on this branch
+
+- Site content CMS.
+- Reservation log with server-side drafts, staff list, status marks and CSV export.
+- Owner preview mode through hidden `?preview=` states.
+- Operations page with database backup/restore, activity notes, preview links and deployment checklist.
+- Performance pass: lazy-loaded staff pages, database indexes and a smaller initial bundle.
+
 
 1. **Site content CMS**
    - Make Experience cards, Tickets and VIP cards, Visit copy and FAQ editable from the staff desk.
@@ -34,8 +41,9 @@ Goal: let staff control the public home-page gallery without code edits.
 2. **Reservation log**
    - Keep WhatsApp as the confirmation channel.
    - Save request drafts server-side before opening WhatsApp, with a staff list, status marks and CSV export.
-3. **Ticket operations (Phase 2 preparation)**
+3. **Ticket operations (Phase 2 preparation)** — blocked on the owner's provider choice
    - Define the provider, payment flow, QR tickets and gate scanning only after the owner picks the provider.
+   - Phase 1 MyTickets.lk links remain active until then.
    - Keep Phase 1 MyTickets.lk links until then.
 4. **Owner preview mode**
    - Add a hidden preview switch for sold out, after-event and next-night-announced states.

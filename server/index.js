@@ -1,4 +1,5 @@
 import express from 'express';
+import { DatabaseSync } from 'node:sqlite';
 import multer from 'multer';
 import sharp from 'sharp';
 import crypto from 'node:crypto';
@@ -1106,6 +1107,7 @@ app.put('/api/staff/site-content', requireStaff, (req, res) => {
     db.exec('ROLLBACK');
     throw error;
   }
+  logActivity(req.staff.id, 'site_content', 'Updated site content');
   res.json({ content: getSiteContent() });
 });
 
@@ -1200,6 +1202,7 @@ app.put('/api/staff/settings', requireStaff, (req, res) => {
   }
   const update = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
   for (const key of Object.keys(DEFAULT_SETTINGS)) update.run(key, next[key]);
+  logActivity(req.staff.id, 'settings', 'Updated contact details');
   res.json({ settings: next });
 });
 
@@ -1431,6 +1434,230 @@ app.get('/sitemap.xml', (req, res) => {
     .type('application/xml')
     .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 });
+
+/* ------------------------------------------------------------------ */
+/* Staff API — reservations                                            */
+/* ------------------------------------------------------------------ */
+
+const RESERVATION_STATUSES = new Set(['new', 'contacted', 'confirmed', 'cancelled']);
+
+function reservationToJson(row) {
+  return {
+    id: Number(row.id),
+    kind: row.kind,
+    name: row.name,
+    phone: row.phone,
+    email: row.email,
+    date: row.date,
+    time: row.time,
+    guests: row.guests,
+    area: row.area,
+    notes: row.notes,
+    eventId: row.event_id ? Number(row.event_id) : null,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+const reservationAttempts = new Map();
+function checkReservationLimit(ip) {
+  const now = Date.now();
+  const entry = reservationAttempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    reservationAttempts.set(ip, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    return;
+  }
+  entry.count += 1;
+  if (entry.count > 20) throw new HttpError('Too many requests. Try again in a few minutes.', 429);
+}
+
+app.post('/api/reservations', (req, res) => {
+  const ip = req.ip || 'unknown';
+  checkReservationLimit(ip);
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const name = text(body.name, { label: 'Name', max: 120, required: true });
+  const phone = text(body.phone, { label: 'Phone', max: 40 });
+  const email = text(body.email, { label: 'Email', max: 160 });
+  const date = text(body.date, { label: 'Date', max: 10, required: true });
+  const dateParts = date.split('-');
+  if (dateParts.length !== 3 || dateParts[0].length !== 4 || dateParts[1].length !== 2 || dateParts[2].length !== 2) throw new HttpError('Choose a valid date.');
+  const time = text(body.time, { label: 'Arrival time', max: 24 });
+  const guests = text(body.guests, { label: 'Guests', max: 40 });
+  const area = text(body.area, { label: 'Area', max: 40 });
+  const notes = text(body.notes, { label: 'Notes', max: 500, multiline: true });
+  const kind = text(body.kind, { label: 'Kind', max: 20 }) || 'table';
+  const rawEventId = Number(body.eventId);
+  const eventRow = Number.isInteger(rawEventId) ? db.prepare('SELECT id FROM events WHERE id = ?').get(rawEventId) : null;
+  const now = nowIso();
+  const info = db
+    .prepare(
+      'INSERT INTO reservations (kind, name, phone, email, date, time, guests, area, notes, event_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(kind, name, phone, email, date, time, guests, area, notes, eventRow ? Number(eventRow.id) : null, 'new', now, now);
+  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(info.lastInsertRowid));
+  res.status(201).json({ reservation: reservationToJson(row) });
+});
+
+app.get('/api/staff/reservations', requireStaff, (req, res) => {
+  const status = req.query.status ? String(req.query.status) : '';
+  if (status && !RESERVATION_STATUSES.has(status)) throw new HttpError('That status is not valid.');
+  const rows = status
+    ? db.prepare('SELECT * FROM reservations WHERE status = ? ORDER BY created_at DESC, id DESC').all(status)
+    : db.prepare('SELECT * FROM reservations ORDER BY created_at DESC, id DESC').all();
+  res.json({ reservations: rows.map(reservationToJson) });
+});
+
+app.put('/api/staff/reservations/:id/status', requireStaff, (req, res) => {
+  const id = Number(req.params.id);
+  const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+  if (!row) throw new HttpError('That request was not found.', 404);
+  const status = text(req.body?.status, { label: 'Status', max: 20, required: true });
+  if (!RESERVATION_STATUSES.has(status)) throw new HttpError('That status is not valid.');
+  db.prepare('UPDATE reservations SET status = ?, updated_at = ? WHERE id = ?').run(status, nowIso(), id);
+  logActivity(req.staff.id, 'reservation_status', `Reservation ${id} marked ${status}`);
+  res.json({ reservation: reservationToJson(db.prepare('SELECT * FROM reservations WHERE id = ?').get(id)) });
+});
+
+app.get('/api/staff/reservations/export.csv', requireStaff, (req, res) => {
+  const rows = db.prepare('SELECT * FROM reservations ORDER BY created_at DESC, id DESC').all();
+  const escapeCsv = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const header = ['id', 'created_at', 'status', 'kind', 'name', 'phone', 'email', 'date', 'time', 'guests', 'area', 'notes', 'event_id'];
+  const lines = [header.join(',')];
+  for (const row of rows) {
+    lines.push(
+      [
+        row.id,
+        row.created_at,
+        row.status,
+        row.kind,
+        row.name,
+        row.phone,
+        row.email,
+        row.date,
+        row.time,
+        row.guests,
+        row.area,
+        row.notes,
+        row.event_id ?? '',
+      ]
+        .map(escapeCsv)
+        .join(','),
+    );
+  }
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="claw-reservations-${stamp}.csv"`);
+  res.send(lines.join('\\r\\n') + '\\r\\n');
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — operations and backup                                   */
+/* ------------------------------------------------------------------ */
+
+function logActivity(userId, action, detail = '') {
+  try {
+    db.prepare('INSERT INTO staff_activity (user_id, action, detail, created_at) VALUES (?, ?, ?, ?)').run(
+      userId ?? null,
+      text(action, { label: 'Action', max: 80, required: true }),
+      text(detail, { label: 'Detail', max: 500 }),
+      nowIso(),
+    );
+  } catch {
+    /* activity notes must never block the main action */
+  }
+}
+
+app.get('/api/staff/activity', requireStaff, (req, res) => {
+  const rows = db
+    .prepare(
+      'SELECT a.id, a.user_id, a.action, a.detail, a.created_at, u.username FROM staff_activity a LEFT JOIN staff_users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 100',
+    )
+    .all();
+  res.json({
+    activity: rows.map((row) => ({
+      id: Number(row.id),
+      userId: row.user_id ? Number(row.user_id) : null,
+      username: row.username || 'system',
+      action: row.action,
+      detail: row.detail,
+      createdAt: row.created_at,
+    })),
+  });
+});
+
+app.get('/api/staff/backup', requireStaff, (req, res) => {
+  db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  const filePath = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(dataDir, 'claw.sqlite');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  res.download(filePath, `claw-backup-${stamp}.sqlite`);
+});
+
+const restoreUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
+app.post('/api/staff/restore', requireStaff, restoreUpload.single('file'), (req, res) => {
+  if (!req.file) throw new HttpError('Choose a backup file to restore.');
+  const tempPath = path.join(dataDir, `restore-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.sqlite`);
+  fs.writeFileSync(tempPath, req.file.buffer);
+  let source;
+  try {
+    source = new DatabaseSync(tempPath, { readOnly: true });
+    const requiredTables = ['settings', 'media', 'artists', 'events', 'gallery_items', 'site_content'];
+    const existing = source
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all()
+      .map((row) => String(row.name));
+    for (const table of requiredTables) {
+      if (!existing.includes(table)) throw new HttpError('That file is not a CLAW backup.', 400);
+    }
+    const restoreTables = [
+      'settings',
+      'media',
+      'artists',
+      'events',
+      'event_artists',
+      'event_faqs',
+      'archive_flyers',
+      'gallery_items',
+      'site_content',
+      'analytics_events',
+      'reservations',
+      'staff_activity',
+    ];
+    db.exec('PRAGMA foreign_keys = OFF');
+    db.exec('BEGIN');
+    try {
+      for (const table of restoreTables) {
+        if (!existing.includes(table)) continue;
+        db.prepare(`DELETE FROM ${table}`).run();
+        const columns = source.prepare(`PRAGMA table_info(${table})`).all().map((row) => String(row.name));
+        if (columns.length === 0) continue;
+        const placeholders = columns.map(() => '?').join(', ');
+        const insert = db.prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${placeholders})`);
+        const rows = source.prepare(`SELECT ${columns.map((column) => `"${column}"`).join(', ')} FROM ${table}`).all();
+        for (const row of rows) insert.run(...columns.map((column) => row[column]));
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
+    logActivity(req.staff.id, 'restore', 'Database restored from an uploaded backup file.');
+    res.json({ ok: true, restoredTables: restoreTables.filter((table) => existing.includes(table)) });
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError('That backup file could not be read.', 400);
+  } finally {
+    try {
+      if (source) source.close();
+    } catch {
+      /* ignore close errors */
+    }
+    if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+  }
+});
+
 
 /* ------------------------------------------------------------------ */
 /* Static assets and HTML shell                                        */

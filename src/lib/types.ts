@@ -217,3 +217,32 @@ export type AnalyticsResponse = {
   }[];
   byDay: { date: string; ticket: number; whatsapp: number; map: number }[];
 };
+
+
+export type ReservationStatus = 'new' | 'contacted' | 'confirmed' | 'cancelled';
+
+export type ReservationItem = {
+  id: number;
+  kind: string;
+  name: string;
+  phone: string;
+  email: string;
+  date: string;
+  time: string;
+  guests: string;
+  area: string;
+  notes: string;
+  eventId: number | null;
+  status: ReservationStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type StaffActivityItem = {
+  id: number;
+  userId: number | null;
+  username: string;
+  action: string;
+  detail: string;
+  createdAt: string;
+};
