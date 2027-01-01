@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "CLAW Hiriketiya — Restaurant · Lounge · Club website, staff CMS, automatic archive, media library, SEO and click analytics.",
+  "description": "CLAW Hiriketiya — full-featured venue system: Restaurant · Lounge · Club website, ticketing CTAs, VIP table requests, staff CMS, auto-archive, media library, SEO and click analytics.",
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,cyan \"node --watch server/index.js\" \"vite --host 0.0.0.0\"",
     "dev:api": "node --watch server/index.js",
@@ -39,5 +39,24 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
-  }
+  },
+  "homepage": "https://sudu-mahaththaya.github.io/claw-hiriketiya/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sudu-mahaththaya/claw-hiriketiya.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sudu-mahaththaya/claw-hiriketiya/issues"
+  },
+  "keywords": [
+    "claw-hiriketiya",
+    "restaurant",
+    "lounge",
+    "nightclub",
+    "venue-website",
+    "staff-cms",
+    "ticketing",
+    "events",
+    "sri-lanka"
+  ]
 }

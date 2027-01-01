@@ -1,14 +1,47 @@
 # CLAW Hiriketiya — Restaurant · Lounge · Club
 
-Dark Restaurant · Lounge · Club site, staff CMS, automatic archive, media library, SEO and click analytics for CLAW Hiriketiya.
+**A full-featured venue system built for CLAW Hiriketiya, Sri Lanka.** It combines the public Restaurant · Lounge · Club website with a private staff desk, ticketing calls to action, VIP table requests, reservations, an automatic event archive, a media library, SEO and click analytics.
+
+- **Live demo:** https://sudu-mahaththaya.github.io/claw-hiriketiya/
+- **Repository:** https://github.com/sudu-mahaththaya/claw-hiriketiya
+- **Local full system:** http://localhost:8787
+
+![CLAW Hiriketiya home page](docs/claw-home.jpg)
+
+![CLAW Hiriketiya event page](docs/claw-event.jpg)
+
+## Status — 1 January 2027
+
+- **Launch night:** Friday 1 January 2027, 9 PM to 6 AM, Sri Lanka time.
+- **Venue:** 219 Hiriketiya Road, Dikwella, Sri Lanka.
+- **Phase 1 tickets:** external MyTickets.lk link with page and placement tracking.
+- **Phase 2 tickets:** direct CLAW ticketing is marked "in preparation". No checkout or payment is built.
+- **VIP and reservations:** requests open WhatsApp with a pre-filled message. The team confirms by reply.
+- **GitHub Pages demo:** refreshed on 1 January 2027 from the live local API snapshot.
+
+## Full system
+
+| Area | What is included |
+| --- | --- |
+| Public Club site | Video hero with poster fallback, tagline, Next Night countdown and status, Experience cards, Tickets and VIP tables, gallery with lightbox, Past nights archive, table requests, Visit and FAQ. |
+| Event pages | Every night has its own page: artwork hero, date and times, doors, ticket state, entry rules, ID and age notes, lineup, FAQ, archived flyers and ticket calls to action. |
+| Tickets and VIP | Phase 1 MyTickets.lk buttons with UTM and click tracking; Phase 2 "in preparation" card; three VIP enquiry cards with no invented prices; sticky mobile action bar. |
+| Reservations | Request form builds a WhatsApp message with name, date, arrival time, guests, area, phone and notes. It is a request, not a confirmed booking. |
+| Staff desk | Protected `/staff` workspace: overview, event editor, tickets and status, lineup, FAQ, archive flyers, artist profiles, media library and site settings. |
+| Automatic archive | A night moves to Past nights when its end time passes. The staff desk also reflects the archive state. |
+| Media library | Upload flyers and photos, convert to WebP with `sharp`, keep the original aspect ratio, copy media URLs and reuse them in events. |
+| SEO and sharing | Server-rendered title, description, canonical, Open Graph, Twitter card, Event and NightClub JSON-LD, `robots.txt`, `sitemap.xml` and share image. |
+| Analytics | Click tracking for tickets, WhatsApp, map, VIP and calendar actions. Staff analytics show 7/30/90/365-day totals, placements, devices, events and a daily chart. Optional GA4. |
+| Security | Hashed staff passwords (`scrypt`), random session tokens stored hashed, HTTP-only `SameSite=Lax` cookies, Secure cookies over HTTPS, login rate limiting and staff-only API routes. |
 
 ## Stack
 
-- Node.js 22.5+ (single server in production), Express 5
-- Built-in `node:sqlite` (`DatabaseSync`)
+- Node.js 22.5+ single production server, Express 5
+- Built-in `node:sqlite` (`DatabaseSync`) for events, artists, FAQ, media, sessions and analytics
 - React 19, TypeScript, Vite 6, Tailwind 3
-- `sharp` for WebP uploads (never crops)
-- Fonts: Cormorant Garamond + Jost, bundled locally and used on every page
+- `sharp` for WebP uploads
+- Cormorant Garamond + Jost fonts bundled locally
+- Local or host-based file storage for uploads
 
 ## Run
 
@@ -24,28 +57,33 @@ Development (API on 8787, Vite on 5173):
 npm run dev        # http://localhost:5173
 ```
 
-Other scripts: `npm run typecheck`, `npm run dev:api`, `npm run dev:web`.
+Other scripts: `npm run typecheck`, `npm run dev:api`, `npm run dev:web`, `npm run build:pages`.
 
 ## Routes
 
 | Route | Page |
 | --- | --- |
-| `/` | Home: the dark Restaurant · Lounge · Club page (video hero, Next Night, Experience, Tickets & VIP, Gallery, Past nights, Reservations, Visit, FAQ) |
+| `/` | Home: the dark Restaurant · Lounge · Club page (video hero, Next Night, Experience, Tickets and VIP, Gallery, Past nights, Reservations, Visit, FAQ) |
 | `/club` | Same Club page (alias, used for shared links) |
 | `/events` | The Club page, opened at the Past nights section |
 | `/events/:slug` | A single night in the same dark Club design: lineup, entry rules, FAQ, flyers and tickets |
 | `/experience` | Redirects to `/club` |
 | `/staff` | Protected staff desk |
+| `/api/public/home`, `/api/public/events`, `/api/public/events/:slug` | Public read API |
+| `/api/staff/*` | Session-protected CMS API |
+| `/api/track` | Public click tracking |
+| `/api/health`, `/robots.txt`, `/sitemap.xml` | Health and SEO endpoints |
 
-Server-rendered head tags (title, description, canonical, Open Graph, Twitter, Event / NightClub JSON-LD) are injected for `/`, `/club`, `/events/:slug` and `/events`. `/staff` is `noindex`. `/sitemap.xml` lists `/`, `/events`, `/club` and every event.
+Server-rendered head tags are injected for `/`, `/club`, `/events/:slug` and `/events`. `/staff` is `noindex`.
 
 ## GitHub Pages demo
 
-- Live demo: https://sudu-mahaththaya.github.io/claw-hiriketiya/
-- Source: https://github.com/sudu-mahaththaya/claw-hiriketiya
-- Build the demo with `npm run build:pages` while the local server runs on port 8787. This writes `dist-pages/` with base `/claw-hiriketiya/`, a public data snapshot (`demo-data.json`), `404.html` for direct routes and `.nojekyll`.
-- The Pages build is a read-only front-end demo. Public pages read events from the snapshot, so ticket, WhatsApp, email and map links work. The staff desk, saving edits, uploads and analytics need the Node server.
-- Publish the demo by pushing the contents of `dist-pages/` to the `gh-pages` branch.
+- **Live demo:** https://sudu-mahaththaya.github.io/claw-hiriketiya/
+- Build the demo with `npm run build:pages` while the local server runs on port 8787.
+- The command writes `dist-pages/` with base `/claw-hiriketiya/`, a public data snapshot (`demo-data.json`), `404.html` for direct routes and `.nojekyll`.
+- The Pages build is a read-only front-end preview. Public pages read from the snapshot, so events, ticket links, WhatsApp links, email and map links work. The staff desk, saving edits, uploads and analytics need the Node server.
+- Source lives on `main`. The built demo lives on `gh-pages`.
+- To refresh the demo after a data change: run `npm run build:pages`, push `dist-pages/` to `gh-pages`, and wait for the Pages build.
 
 ## Staff desk
 
@@ -72,6 +110,7 @@ Copy `.env.example` to `.env` and edit:
 | `SITE_URL` | Canonical links, share images and sitemap origin (defaults to the request host) |
 | `VITE_GA_MEASUREMENT_ID` | Optional GA4 measurement ID |
 | `DATA_DIR` | Optional folder for SQLite + uploads (default `./data`) |
+| `DEMO_API` | Optional API origin for `npm run build:pages` (default `http://127.0.0.1:8787`) |
 
 `.env` is loaded from the project root on server start. Data lives in `data/claw.sqlite` and `data/uploads/` (both ignored by git).
 
