@@ -11,7 +11,9 @@
     "build": "tsc --noEmit && vite build",
     "build:pages": "node scripts/build-pages.mjs",
     "start": "NODE_ENV=production node server/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:infinityfree": "DEPLOY_TARGET=infinityfree STATIC_HTACCESS=1 node scripts/build-pages.mjs",
+    "deploy:infinityfree": "python3 scripts/upload-static.py"
   },
   "engines": {
     "node": ">=22.5"

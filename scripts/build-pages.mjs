@@ -10,10 +10,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const OUT = path.join(ROOT, 'dist-pages');
-const BASE = '/claw-hiriketiya/';
+const TARGET = process.env.DEPLOY_TARGET === 'infinityfree' ? 'infinityfree' : 'github';
+const OUT_DIR = process.env.STATIC_OUT || (TARGET === 'infinityfree' ? 'dist-infinityfree' : 'dist-pages');
+const OUT = path.join(ROOT, OUT_DIR);
+const BASE = process.env.STATIC_BASE || (TARGET === 'infinityfree' ? '/' : '/claw-hiriketiya/');
 const API = process.env.DEMO_API || 'http://127.0.0.1:8787';
-const PAGES_URL = 'https://sudu-mahaththaya.github.io/claw-hiriketiya/';
+const PAGES_URL = process.env.STATIC_URL || (TARGET === 'infinityfree' ? 'https://theclaw.rf.gd/' : 'https://sudu-mahaththaya.github.io/claw-hiriketiya/');
 
 function mapImagePaths(value) {
   if (typeof value === 'string') {
@@ -53,7 +55,7 @@ try {
       ...process.env,
       VITE_BASE: BASE,
       VITE_STATIC_DEMO: '1',
-      VITE_OUT_DIR: 'dist-pages',
+      VITE_OUT_DIR: OUT_DIR,
     },
   });
 } finally {
@@ -61,25 +63,27 @@ try {
 }
 
 /* Rewrite hard-coded /images/ URLs without touching paths that already carry the base. */
-const prefix = BASE.slice(0, -1);
-const imagePattern = new RegExp(`(?<!${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})/images/`, 'g');
 let rewritten = 0;
-function walk(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walk(file);
-    } else if (/\.(html|js|css)$/.test(entry.name)) {
-      const before = fs.readFileSync(file, 'utf8');
-      const after = before.replace(imagePattern, `${BASE}images/`);
-      if (after !== before) {
-        fs.writeFileSync(file, after);
-        rewritten += 1;
+if (BASE !== '/') {
+  const prefix = BASE.slice(0, -1);
+  const imagePattern = new RegExp(`(?<!${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})/images/`, 'g');
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(file);
+      } else if (/\.(html|js|css)$/.test(entry.name)) {
+        const before = fs.readFileSync(file, 'utf8');
+        const after = before.replace(imagePattern, `${BASE}images/`);
+        if (after !== before) {
+          fs.writeFileSync(file, after);
+          rewritten += 1;
+        }
       }
     }
-  }
+  };
+  walk(OUT);
 }
-walk(OUT);
 
 /* Add social preview tags for the public demo URL. */
 for (const name of ['index.html', '404.html']) {
@@ -93,4 +97,10 @@ for (const name of ['index.html', '404.html']) {
 }
 fs.copyFileSync(path.join(OUT, 'index.html'), path.join(OUT, '404.html'));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+if (process.env.STATIC_HTACCESS === '1') {
+  fs.writeFileSync(
+    path.join(OUT, '.htaccess'),
+    'Options -MultiViews\nRewriteEngine On\nRewriteBase /\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteRule ^ index.html [L]\n',
+  );
+}
 console.log(`Pages build ready: ${OUT} (${rewritten} files rebased)`);

@@ -87,6 +87,13 @@ Server-rendered head tags are injected for `/`, `/club`, `/events/:slug` and `/e
 - Source lives on `main`. The built demo lives on `gh-pages`.
 - To refresh the demo after a data change: run `npm run build:pages`, push `dist-pages/` to `gh-pages`, and wait for the Pages build.
 
+## Temporary preview host
+
+- The temporary free host (theclaw.rf.gd) is served as a static site. Build it with `npm run build:infinityfree`; files are written to `dist-infinityfree/` with root base `/`.
+- Deploy with `FTP_USER=... FTP_PASS=... npm run deploy:infinityfree`. The upload script uses the IPv4-only host `185.27.134.11` by default; set `FTP_HOST` only if the host provides a new server address.
+- This host can only serve the read-only preview. The staff desk, edits, uploads and analytics still need the Node server.
+- DNS and hosting activation can take up to 72 hours. Check `https://theclaw.rf.gd/` after the account is active.
+
 ## Staff desk
 
 Sign in at `/staff`.
