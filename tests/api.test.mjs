@@ -225,6 +225,24 @@ test('reservation with invalid date is rejected', async () => {
   assert.equal(res.status, 400);
 });
 
+test('reservation rejects invalid phone number', async () => {
+  const res = await fetch(url('/api/reservations'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Test Guest', date: '2027-01-01', phone: 'abc' }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test('reservation rejects invalid email address', async () => {
+  const res = await fetch(url('/api/reservations'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Test Guest', date: '2027-01-01', email: 'not-an-email' }),
+  });
+  assert.equal(res.status, 400);
+});
+
 test('site content requires auth', async () => {
   const res = await fetch(url('/api/staff/site-content'));
   assert.equal(res.status, 401);
@@ -256,6 +274,39 @@ test('site content saves nested content', async () => {
   const body = await res.json();
   assert.equal(body.content.experience.eyebrow, '02 — Test');
   assert.equal(body.content.experience.cards[0].href, '#reserve');
+});
+
+test('events creation requires auth', async () => {
+  const res = await fetch(url('/api/staff/events'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ headline: 'Test Event', slug: 'test-event', date: '2027-02-01' }),
+  });
+  assert.equal(res.status, 401);
+});
+
+test('gallery requires auth', async () => {
+  const res = await fetch(url('/api/staff/gallery'));
+  assert.equal(res.status, 401);
+});
+
+test('media list requires auth', async () => {
+  const res = await fetch(url('/api/staff/media'));
+  assert.equal(res.status, 401);
+});
+
+test('analytics requires auth', async () => {
+  const res = await fetch(url('/api/staff/analytics'));
+  assert.equal(res.status, 401);
+});
+
+test('settings update requires auth', async () => {
+  const res = await fetch(url('/api/staff/settings'), {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ whatsapp_number: '94700000000' }),
+  });
+  assert.equal(res.status, 401);
 });
 
 test('activity endpoint works with auth', async () => {
