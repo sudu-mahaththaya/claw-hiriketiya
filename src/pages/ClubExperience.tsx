@@ -1038,7 +1038,7 @@ export default function ClubExperiencePage() {
                       required
                       aria-describedby={invalid.name ? 'club-rName-error' : undefined}
                     />
-                    <span id="club-rName-error" className="club-err">
+                    <span id="club-rName-error" className="club-err" aria-live="polite">
                       {invalid.name ? 'Please tell us your name.' : ''}
                     </span>
                   </div>
@@ -1075,7 +1075,7 @@ export default function ClubExperiencePage() {
                       required
                       aria-describedby={invalid.date ? 'club-rDate-error' : undefined}
                     />
-                    <span id="club-rDate-error" className="club-err">
+                    <span id="club-rDate-error" className="club-err" aria-live="polite">
                       {invalid.date ? 'Please choose a date.' : ''}
                     </span>
                   </div>
