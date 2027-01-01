@@ -100,7 +100,7 @@ Sign in at `/staff`.
 
 - Development default (only used when the staff table is empty): username `staff`, password `claw-staff-2027`.
 - Set `STAFF_USERNAME` and `STAFF_PASSWORD` in `.env` **before the first start** to override the seed. After the first start, change the password in Staff → Settings.
-- Editors: event details (date, doors, end, headline, announcement), tickets / door note / rules / ID / age, lineup (reuse artist profiles), FAQ, archive flyers, artist profiles, gallery, media library and site settings.
+- Editors: event details (date, doors, end, headline, announcement), tickets / door note / rules / ID / age, lineup (reuse artist profiles), per-event FAQ, archive flyers, artist profiles, gallery, site content (Experience, Tickets & VIP, Visit, FAQ), media library and site settings.
 - Media uploads go to `data/uploads`, are converted to WebP and keep their original aspect ratio.
 - Archive is automatic: an event is archived when `endsAt <= now` (Sri Lanka time, UTC+05:30). Ticket buttons only show while its status is on sale, it has a ticket URL and it is not archived.
 

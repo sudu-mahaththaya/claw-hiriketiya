@@ -35,6 +35,61 @@ export type SiteGalleryItem = {
   updatedAt?: string;
 };
 
+export type SiteContentExperienceCard = {
+  img: string;
+  alt: string;
+  num: string;
+  title: string;
+  text: string;
+  cta: string;
+  href: string;
+};
+
+export type SiteContentExperience = {
+  eyebrow: string;
+  heading: string;
+  lead: string;
+  cards: SiteContentExperienceCard[];
+};
+
+export type SiteContentVipTier = {
+  title: string;
+  text: string;
+};
+
+export type SiteContentTickets = {
+  eyebrow: string;
+  heading: string;
+  lead: string;
+  phaseOneTitle: string;
+  phaseOneText: string;
+  phaseTwoTitle: string;
+  phaseTwoText: string;
+  vipEyebrow: string;
+  vipHeading: string;
+  vipTiers: SiteContentVipTier[];
+  vipNote: string;
+};
+
+export type SiteContentVisit = {
+  eyebrow: string;
+  heading: string;
+  lead: string;
+  hoursText: string;
+};
+
+export type SiteContentFaqItem = {
+  q: string;
+  a: string;
+};
+
+export type SiteContent = {
+  experience: SiteContentExperience;
+  tickets: SiteContentTickets;
+  visit: SiteContentVisit;
+  faq: SiteContentFaqItem[];
+};
+
 export type TicketStatus = 'on_sale' | 'sold_out' | 'doors_only';
 export type EventLifecycle = 'upcoming' | 'live' | 'archived';
 
@@ -98,6 +153,7 @@ export type PublicHome = {
   now: string;
   settings: Settings;
   gallery?: SiteGalleryItem[];
+  content?: SiteContent;
   primary: EventItem | null;
   upcoming: EventItem[];
   archive: EventItem[];
@@ -108,6 +164,7 @@ export type PublicEventResponse = {
   now: string;
   settings: Settings;
   gallery?: SiteGalleryItem[];
+  content?: SiteContent;
   event: EventItem;
   upcoming: EventItem[];
   archive: EventItem[];
@@ -117,6 +174,7 @@ export type PublicEventsResponse = {
   now: string;
   settings: Settings;
   gallery?: SiteGalleryItem[];
+  content?: SiteContent;
   upcoming: EventItem[];
   archive: EventItem[];
 };
@@ -130,6 +188,7 @@ export type StaffOverview = {
   artists: Artist[];
   media: MediaItem[];
   gallery: SiteGalleryItem[];
+  content: SiteContent;
 };
 
 export type AnalyticsResponse = {

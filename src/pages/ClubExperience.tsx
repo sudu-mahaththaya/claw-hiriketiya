@@ -16,6 +16,7 @@ import '../club.css';
 import { api, track } from '../lib/api';
 import { displayPhone, ticketUrl, whatsappLink } from '../lib/links';
 import type { EventItem, PublicEventsResponse, Settings } from '../lib/types';
+import { DEFAULT_SITE_CONTENT } from '../lib/content';
 
 const FALLBACK_SETTINGS: Settings = {
   whatsapp_number: '94706633633',
@@ -138,6 +139,7 @@ export default function ClubExperiencePage() {
   const toastTimer = useRef<number | null>(null);
 
   const settings = data?.settings || FALLBACK_SETTINGS;
+  const content = data?.content || DEFAULT_SITE_CONTENT;
   const upcoming = data?.upcoming || [];
   const archive = data?.archive || [];
   /* Staff -> Gallery can change order, captions and images. Keep the design tiles as fallback. */
@@ -393,78 +395,7 @@ export default function ClubExperiencePage() {
           ? 'Doors only for the next night.'
           : 'Tickets announced soon.';
 
-  const faqs: { q: string; a: ReactNode }[] = [
-    {
-      q: 'Where exactly is CLAW?',
-      a: (
-        <>
-          CLAW is in Hiriketiya, on Sri Lanka&apos;s south coast. The entrance is up the spiral staircase beneath the CLAW
-          sign, inside the gold-lit wave-shaped building.{' '}
-          <a href={settings.map_url || MAPS_FALLBACK} target="_blank" rel="noopener noreferrer" onClick={() => track('map_click', 'club_faq_map', primary?.id)}>
-            Open it in Google Maps
-          </a>
-          .
-        </>
-      ),
-    },
-    {
-      q: 'How do I buy tickets?',
-      a: (
-        <>
-          Tickets for CLAW&apos;s ticketed events are sold through our official ticketing partner,{' '}
-          <a href={ticketsBase} target="_blank" rel="noopener noreferrer" onClick={() => track('ticket_click', 'club_faq', primary?.id)}>
-            mytickets.lk
-          </a>
-          . That page has the latest line-ups and door times.
-        </>
-      ),
-    },
-    {
-      q: 'Can I reserve a table?',
-      a: (
-        <>
-          You can <a href="#reserve">send a reservation request</a> or message us on WhatsApp at{' '}
-          <a href={waDirect} target="_blank" rel="noopener noreferrer" onClick={() => track('whatsapp_click', 'club_faq', primary?.id)}>
-            {displayPhone(settings.whatsapp_number)}
-          </a>{' '}
-          with your date and group size. It is a request, not a confirmed booking — the team confirms by WhatsApp reply.
-        </>
-      ),
-    },
-    {
-      q: 'What time do you open?',
-      a: (
-        <>
-          Hours vary by event. The times for each event are printed on its flyer — for any other night,{' '}
-          <a href={waDirect} target="_blank" rel="noopener noreferrer" onClick={() => track('whatsapp_click', 'club_faq', primary?.id)}>
-            ask on WhatsApp
-          </a>
-          .
-        </>
-      ),
-    },
-    {
-      q: 'How much are VIP tables?',
-      a: (
-        <>
-          Options depend on the night, so we quote each enquiry individually.{' '}
-          <a href="#tickets">Send a VIP enquiry</a> on WhatsApp and the team will reply with what is available.
-        </>
-      ),
-    },
-    {
-      q: 'Do you host private celebrations?',
-      a: (
-        <>
-          For birthdays, group nights and other celebrations, send us the date, the occasion and your group size{' '}
-          <a href={waDirect} target="_blank" rel="noopener noreferrer" onClick={() => track('whatsapp_click', 'club_faq', primary?.id)}>
-            on WhatsApp
-          </a>{' '}
-          and the team will let you know what is possible.
-        </>
-      ),
-    },
-  ];
+  const faqs = content.faq.map((item) => ({ q: item.q, a: item.a }));
 
   return (
     <div className="club-page" id="top">
@@ -692,12 +623,18 @@ export default function ClubExperiencePage() {
           <div className="club-wrap">
             <div className="club-sec-head">
               <div className="club-reveal">
-                <p className="club-eyebrow">02 — Experience</p>
-                <h2 className="club-h2">One address.<br /><em>Three ways to night.</em></h2>
+                <p className="club-eyebrow">{content.experience.eyebrow}</p>
+                <h2 className="club-h2">
+                  {content.experience.heading.split('\n').map((line, index) => (
+                    <span key={line}>
+                      {index > 0 && <br />}
+                      {index === content.experience.heading.split('\n').length - 1 ? <em>{line}</em> : line}
+                    </span>
+                  ))}
+                </h2>
               </div>
               <p className="club-lead club-reveal" style={delayStyle(0.15)}>
-                CLAW is a restaurant, a lounge and a club under a single sculpted roof. Start where you like — most
-                nights, you&apos;ll end up on the floor.
+                {content.experience.lead}
               </p>
             </div>
 
@@ -721,35 +658,7 @@ export default function ClubExperiencePage() {
             </div>
 
             <div className="club-exp-grid">
-              {[
-                {
-                  img: '/images/club-cocktail.webp',
-                  alt: 'A red cocktail under the lights at CLAW',
-                  num: 'I · RESTAURANT',
-                  title: 'Restaurant',
-                  text: 'The night begins at the table. Settle in, eat well and let the music from upstairs pull you on.',
-                  cta: 'Request a table',
-                  href: '#reserve',
-                },
-                {
-                  img: '/images/club-red-lounge.webp',
-                  alt: "CLAW's red lounge with fairy lights and a neon ring",
-                  num: 'II · LOUNGE',
-                  title: 'Lounge',
-                  text: 'A room washed in red, under a ceiling of stars. Drinks, conversation and a view of the floor as it fills.',
-                  cta: 'Request the lounge',
-                  href: '#reserve',
-                },
-                {
-                  img: '/images/club-night-floor.webp',
-                  alt: "CLAW's club floor with beams, mirror balls and a neon arch",
-                  num: 'III · CLUB',
-                  title: 'Club',
-                  text: 'Beams, mirror balls and a sound system that carries the rhythm of the ocean. This is where Hiriketiya dances.',
-                  cta: 'Tickets & VIP',
-                  href: '#tickets',
-                },
-              ].map((card, i) => (
+              {content.experience.cards.map((card, i) => (
                 <article key={card.title} className="club-card club-reveal" style={delayStyle(i * 0.12)}>
                   <div className="club-card-media">
                     <span className="club-card-num">{card.num}</span>
@@ -773,12 +682,18 @@ export default function ClubExperiencePage() {
           <div className="club-wrap">
             <div className="club-sec-head">
               <div className="club-reveal">
-                <p className="club-eyebrow">03 — Tickets &amp; VIP</p>
-                <h2 className="club-h2">Tickets for the night.<br /><em>A table for the whole evening.</em></h2>
+                <p className="club-eyebrow">{content.tickets.eyebrow}</p>
+                <h2 className="club-h2">
+                  {content.tickets.heading.split('\n').map((line, index) => (
+                    <span key={line}>
+                      {index > 0 && <br />}
+                      {index === content.tickets.heading.split('\n').length - 1 ? <em>{line}</em> : line}
+                    </span>
+                  ))}
+                </h2>
               </div>
               <p className="club-lead club-reveal" style={delayStyle(0.15)}>
-                Tickets are sold through our official ticketing partner today. Direct ticketing on CLAW is being
-                prepared — until it arrives, every ticket link on this page takes you to the official listing.
+                {content.tickets.lead}
               </p>
             </div>
 
@@ -788,9 +703,9 @@ export default function ClubExperiencePage() {
                   <span>Phase one</span>
                   <span className="club-badge">Now live</span>
                 </div>
-                <h3>Tickets via mytickets.lk</h3>
+                <h3>{content.tickets.phaseOneTitle}</h3>
                 <p>
-                  Tickets for CLAW nights are sold through our official ticketing partner
+                  {content.tickets.phaseOneText}
                   {primary ? <> — currently for <b>{primary.headline}</b></> : null}. {ticketState}
                 </p>
                 <div className="club-price"><b>Price</b>Listed on the ticketing page.</div>
@@ -826,8 +741,8 @@ export default function ClubExperiencePage() {
                   <span>Phase two</span>
                   <span className="club-badge soon">In preparation</span>
                 </div>
-                <h3>Ticketing on CLAW</h3>
-                <p>Direct ticketing with instant confirmation — the next step for CLAW. When it opens, tickets will be bought right here.</p>
+                <h3>{content.tickets.phaseTwoTitle}</h3>
+                <p>{content.tickets.phaseTwoText}</p>
                 <div className="club-price"><b>Price</b>Listed on the ticketing page.</div>
                 <span className="club-tk-preview">Announced soon</span>
               </article>
@@ -835,8 +750,8 @@ export default function ClubExperiencePage() {
 
             <div className="club-vip-head">
               <div className="club-reveal">
-                <p className="club-eyebrow">VIP — VIP tables</p>
-                <h3>Tell us the night. <em className="club-gold-text">We&apos;ll reply with options.</em></h3>
+                <p className="club-eyebrow">{content.tickets.vipEyebrow}</p>
+                <h3>{content.tickets.vipHeading}</h3>
               </div>
               <div className="club-vip-pick club-reveal" style={delayStyle(0.15)}>
                 <div className="club-field">
@@ -855,17 +770,17 @@ export default function ClubExperiencePage() {
             </div>
 
             <div className="club-vip-grid">
-              {VIP_TIERS.map((v, i) => (
-                <article key={v.key} className="club-vip club-reveal" style={delayStyle(i * 0.1)}>
-                  <p className="club-eyebrow">{['I', 'II', 'III'][i]} — Enquiry</p>
+              {content.tickets.vipTiers.map((v, i) => (
+                <article key={`${v.title}-${i}`} className="club-vip club-reveal" style={delayStyle(i * 0.1)}>
+                  <p className="club-eyebrow">{['I', 'II', 'III', 'IV', 'V'][i] || String(i + 1)} — Enquiry</p>
                   <h4>{v.title}</h4>
                   <p>{v.text}</p>
                   <a
                     className="club-btn club-btn-ghost"
-                    href={whatsappLink(settings, vipMessage(v.key))}
+                    href={whatsappLink(settings, vipMessage(v.title))}
                     target="_blank"
                     rel="noopener noreferrer"
-                    data-vip={v.key}
+                    data-vip={v.title}
                     onClick={() => track('vip_click', `club_vip_${i + 1}`, primary?.id)}
                   >
                     Enquire on WhatsApp <ArrowRight aria-hidden="true" />
@@ -873,7 +788,7 @@ export default function ClubExperiencePage() {
                 </article>
               ))}
             </div>
-            <p className="club-vip-note">Options and availability are confirmed by our team on WhatsApp. No prices are listed here because they depend on the night.</p>
+            <p className="club-vip-note">{content.tickets.vipNote}</p>
           </div>
         </section>
 
@@ -964,11 +879,10 @@ export default function ClubExperiencePage() {
           <div className="club-wrap">
             <div className="club-res-grid">
               <div className="club-reveal from-left">
-                <p className="club-eyebrow">06 — Reservations</p>
-                <h2 className="club-h2">Request your <em>night.</em></h2>
+                <p className="club-eyebrow">{content.visit.eyebrow}</p>
+                <h2 className="club-h2">{content.visit.heading}</h2>
                 <p className="club-lead" style={{ marginTop: 18 }}>
-                  Tell us when you&apos;re coming and where you&apos;d like to be — the restaurant, the lounge or a table
-                  on the club floor. Your request opens in WhatsApp with everything filled in.
+                  {content.visit.lead}
                 </p>
                 <div className="club-contact-list">
                   <a
@@ -990,7 +904,7 @@ export default function ClubExperiencePage() {
                   </a>
                   <div>
                     <span className="ico" aria-hidden="true"><Clock size={18} /></span>
-                    <div><small>Hours</small><span>Vary by event. Event times are shown on each flyer — for any other night, ask on WhatsApp.</span></div>
+                    <div><small>Hours</small><span>{content.visit.hoursText}</span></div>
                   </div>
                 </div>
               </div>

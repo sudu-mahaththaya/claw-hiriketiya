@@ -22,6 +22,207 @@ import {
 } from './time.js';
 
 const { db, dataDir, uploadsDir, rootDir } = await openDatabase();
+
+const DEFAULT_SITE_CONTENT = {
+  experience: {
+    eyebrow: '02 — Experience',
+    heading: 'One address.\nThree ways to night.',
+    lead:
+      'CLAW is a restaurant, a lounge and a club under a single sculpted roof. Start where you like — most nights, you’ll end up on the floor.',
+    cards: [
+      {
+        img: '/images/club-cocktail.webp',
+        alt: 'A red cocktail under the lights at CLAW',
+        num: 'I · RESTAURANT',
+        title: 'Restaurant',
+        text: 'The night begins at the table. Settle in, eat well and let the music from upstairs pull you on.',
+        cta: 'Request a table',
+        href: '#reserve',
+      },
+      {
+        img: '/images/club-red-lounge.webp',
+        alt: "CLAW's red lounge with fairy lights and a neon ring",
+        num: 'II · LOUNGE',
+        title: 'Lounge',
+        text: 'A room washed in red, under a ceiling of stars. Drinks, conversation and a view of the floor as it fills.',
+        cta: 'Request the lounge',
+        href: '#reserve',
+      },
+      {
+        img: '/images/club-night-floor.webp',
+        alt: "CLAW's club floor with beams, mirror balls and a neon arch",
+        num: 'III · CLUB',
+        title: 'Club',
+        text: 'Beams, mirror balls and a sound system that carries the rhythm of the ocean. This is where Hiriketiya dances.',
+        cta: 'Tickets & VIP',
+        href: '#tickets',
+      },
+    ],
+  },
+  tickets: {
+    eyebrow: '03 — Tickets & VIP',
+    heading: 'Tickets for the night.\nA table for the whole evening.',
+    lead:
+      'Tickets are sold through our official ticketing partner today. Direct ticketing on CLAW is being prepared — until it arrives, every ticket link on this page takes you to the official listing.',
+    phaseOneTitle: 'Tickets via mytickets.lk',
+    phaseOneText: 'Tickets for CLAW nights are sold through our official ticketing partner',
+    phaseTwoTitle: 'Ticketing on CLAW',
+    phaseTwoText:
+      'Direct ticketing with instant confirmation — the next step for CLAW. When it opens, tickets will be bought right here.',
+    vipEyebrow: 'VIP — VIP tables',
+    vipHeading: "Tell us the night. We’ll reply with options.",
+    vipTiers: [
+      { title: 'VIP table on the floor', text: 'A table in the middle of the room, steps from the dance floor.' },
+      { title: 'Lounge table', text: 'The red lounge and its ceiling of stars — drinks with a view of the floor.' },
+      { title: 'Dinner in the restaurant', text: 'Start the evening at a table before the music takes over.' },
+    ],
+    vipNote:
+      'Options and availability are confirmed by our team on WhatsApp. No prices are listed here because they depend on the night.',
+  },
+  visit: {
+    eyebrow: '06 — Reservations',
+    heading: 'Request your night.',
+    lead:
+      "Tell us when you’re coming and where you’d like to be — the restaurant, the lounge or a table on the club floor. Your request opens in WhatsApp with everything filled in.",
+    hoursText: 'Vary by event. Event times are shown on each flyer — for any other night, ask on WhatsApp.',
+  },
+  faq: [
+    {
+      q: 'Where exactly is CLAW?',
+      a: 'CLAW is in Hiriketiya, on Sri Lanka’s south coast. The entrance is up the spiral staircase beneath the CLAW sign, inside the gold-lit wave-shaped building. Use the map link in the contact list.',
+    },
+    {
+      q: 'How do I buy tickets?',
+      a: 'Tickets for CLAW’s ticketed events are sold through our official ticketing partner, mytickets.lk. That page has the latest line-ups and door times.',
+    },
+    {
+      q: 'Can I reserve a table?',
+      a: 'You can send a reservation request or message us on WhatsApp with your date and group size. It is a request, not a confirmed booking — the team confirms by WhatsApp reply.',
+    },
+    {
+      q: 'What time do you open?',
+      a: 'Hours vary by event. The times for each event are printed on its flyer — for any other night, ask on WhatsApp.',
+    },
+    {
+      q: 'How much are VIP tables?',
+      a: 'Options depend on the night, so we quote each enquiry individually. Send a VIP enquiry on WhatsApp and the team will reply with what is available.',
+    },
+    {
+      q: 'Do you host private celebrations?',
+      a: 'For birthdays, group nights and other celebrations, send us the date, the occasion and your group size on WhatsApp and the team will let you know what is possible.',
+    },
+  ],
+};
+
+function seedSiteContent() {
+  const now = new Date().toISOString();
+  const insert = db.prepare('INSERT OR IGNORE INTO site_content (section, value, updated_at) VALUES (?, ?, ?)');
+  for (const [section, value] of Object.entries(DEFAULT_SITE_CONTENT)) {
+    insert.run(section, JSON.stringify(value), now);
+  }
+}
+seedSiteContent();
+
+function getSiteContent() {
+  const rows = db.prepare('SELECT section, value FROM site_content').all();
+  const result = structuredClone(DEFAULT_SITE_CONTENT);
+  for (const row of rows) {
+    if (!(row.section in result)) continue;
+    try {
+      const parsed = JSON.parse(row.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) result[row.section] = { ...result[row.section], ...parsed };
+      else if (Array.isArray(parsed) && row.section === 'faq') result[row.section] = parsed;
+    } catch {
+      /* keep the default section */
+    }
+  }
+  return result;
+}
+
+
+function readSiteContentInput(body) {
+  const input = body && typeof body === 'object' ? body : {};
+  const pick = (key, fallback) => (input[key] !== undefined ? input[key] : fallback);
+  const current = getSiteContent();
+
+  const readCard = (value, fallback, label) => {
+    const base = fallback && typeof fallback === 'object' ? fallback : {};
+    const src = pickImage(value?.img ?? value?.src, `${label} image`, base.img || base.src || '');
+    return {
+      img: src,
+      alt: text(value?.alt ?? base.alt ?? '', { label: `${label} alt text`, max: 180 }),
+      num: text(value?.num ?? base.num ?? '', { label: `${label} number`, max: 40 }),
+      title: text(value?.title ?? base.title ?? '', { label: `${label} title`, max: 90, required: true }),
+      text: text(value?.text ?? base.text ?? '', { label: `${label} text`, max: 500, multiline: true, required: true }),
+      cta: text(value?.cta ?? base.cta ?? '', { label: `${label} button`, max: 40 }),
+      href: text(value?.href ?? base.href ?? '', { label: `${label} link`, max: 300 }),
+    };
+  };
+
+  const readTier = (value, fallback) => {
+    const base = fallback && typeof fallback === 'object' ? fallback : {};
+    return {
+      title: text(value?.title ?? base.title ?? '', { label: 'VIP title', max: 90, required: true }),
+      text: text(value?.text ?? base.text ?? '', { label: 'VIP text', max: 300, multiline: true, required: true }),
+    };
+  };
+
+  const experienceFallback = current.experience;
+  const experienceCardsRaw = pick('experienceCards', pick('cards', experienceFallback.cards));
+  if (!Array.isArray(experienceCardsRaw)) throw new HttpError('Experience cards must be a list.');
+  if (experienceCardsRaw.length < 1 || experienceCardsRaw.length > 8) throw new HttpError('Use between 1 and 8 experience cards.');
+  const experience = {
+    eyebrow: text(pick('experienceEyebrow', pick('eyebrow', experienceFallback.eyebrow)), { label: 'Experience eyebrow', max: 60, required: true }),
+    heading: text(pick('experienceHeading', pick('heading', experienceFallback.heading)), { label: 'Experience heading', max: 120, required: true, multiline: true }),
+    lead: text(pick('experienceLead', pick('lead', experienceFallback.lead)), { label: 'Experience lead', max: 400, multiline: true, required: true }),
+    cards: experienceCardsRaw.map((card, index) => readCard(card, experienceFallback.cards[index], `Experience card ${index + 1}`)),
+  };
+
+  const ticketsFallback = current.tickets;
+  const tierRaw = pick('vipTiers', ticketsFallback.vipTiers);
+  if (!Array.isArray(tierRaw)) throw new HttpError('VIP tiers must be a list.');
+  if (tierRaw.length < 1 || tierRaw.length > 8) throw new HttpError('Use between 1 and 8 VIP tiers.');
+  const tickets = {
+    eyebrow: text(pick('ticketsEyebrow', ticketsFallback.eyebrow), { label: 'Tickets eyebrow', max: 60, required: true }),
+    heading: text(pick('ticketsHeading', ticketsFallback.heading), { label: 'Tickets heading', max: 140, required: true, multiline: true }),
+    lead: text(pick('ticketsLead', ticketsFallback.lead), { label: 'Tickets lead', max: 500, multiline: true, required: true }),
+    phaseOneTitle: text(pick('phaseOneTitle', ticketsFallback.phaseOneTitle), { label: 'Phase one title', max: 90, required: true }),
+    phaseOneText: text(pick('phaseOneText', ticketsFallback.phaseOneText), { label: 'Phase one text', max: 240, multiline: true, required: true }),
+    phaseTwoTitle: text(pick('phaseTwoTitle', ticketsFallback.phaseTwoTitle), { label: 'Phase two title', max: 90, required: true }),
+    phaseTwoText: text(pick('phaseTwoText', ticketsFallback.phaseTwoText), { label: 'Phase two text', max: 240, multiline: true, required: true }),
+    vipEyebrow: text(pick('vipEyebrow', ticketsFallback.vipEyebrow), { label: 'VIP eyebrow', max: 60, required: true }),
+    vipHeading: text(pick('vipHeading', ticketsFallback.vipHeading), { label: 'VIP heading', max: 140, required: true, multiline: true }),
+    vipTiers: tierRaw.map((tier, index) => readTier(tier, ticketsFallback.vipTiers[index])),
+    vipNote: text(pick('vipNote', ticketsFallback.vipNote), { label: 'VIP note', max: 300, multiline: true, required: true }),
+  };
+
+  const visitFallback = current.visit;
+  const visit = {
+    eyebrow: text(pick('visitEyebrow', visitFallback.eyebrow), { label: 'Visit eyebrow', max: 60, required: true }),
+    heading: text(pick('visitHeading', visitFallback.heading), { label: 'Visit heading', max: 120, required: true, multiline: true }),
+    lead: text(pick('visitLead', visitFallback.lead), { label: 'Visit lead', max: 500, multiline: true, required: true }),
+    hoursText: text(pick('visitHoursText', pick('hoursText', visitFallback.hoursText)), { label: 'Hours text', max: 240, multiline: true, required: true }),
+  };
+
+  const faqFallback = current.faq;
+  const faqRaw = pick('faq', faqFallback);
+  if (!Array.isArray(faqRaw)) throw new HttpError('FAQ must be a list.');
+  if (faqRaw.length > 40) throw new HttpError('You can have at most 40 questions.');
+  const faq = faqRaw.map((item, index) => ({
+    q: text(item?.q ?? item?.question, { label: `Question ${index + 1}`, max: 180, required: true }),
+    a: text(item?.a ?? item?.answer, { label: `Answer ${index + 1}`, max: 1200, multiline: true, required: true }),
+  }));
+
+  return { experience, tickets, visit, faq };
+}
+
+function pickImage(value, label, fallback = '') {
+  const cleaned = text(value === undefined || value === null ? fallback : value, { label, max: 300 });
+  if (!cleaned) return fallback || '';
+  const row = findMediaBySrc(cleaned);
+  if (!row) throw new HttpError(`${label} must be chosen from the media library.`);
+  return cleaned;
+}
 const distDir = path.join(rootDir, 'dist');
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -371,6 +572,7 @@ app.get('/api/public/home', (req, res) => {
     now: new Date(nowMs).toISOString(),
     settings: getSettings(),
     gallery: listGallery(),
+    content: getSiteContent(),
     primary,
     upcoming,
     archive,
@@ -381,7 +583,7 @@ app.get('/api/public/home', (req, res) => {
 app.get('/api/public/events', (req, res) => {
   const nowMs = Date.now();
   const { upcoming, archive } = listEvents(nowMs);
-  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), gallery: listGallery(), upcoming, archive });
+  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), gallery: listGallery(), content: getSiteContent(), upcoming, archive });
 });
 
 app.get('/api/public/events/:slug', (req, res) => {
@@ -393,6 +595,7 @@ app.get('/api/public/events/:slug', (req, res) => {
     now: new Date(nowMs).toISOString(),
     settings: getSettings(),
     gallery: listGallery(),
+    content: getSiteContent(),
     event: serializeEvent(row, nowMs),
     upcoming,
     archive,
@@ -482,6 +685,7 @@ app.get('/api/staff/overview', requireStaff, (req, res) => {
     artists,
     media: listMedia(),
     gallery: listGallery(),
+    content: getSiteContent(),
   });
 });
 
@@ -878,6 +1082,34 @@ app.delete('/api/staff/gallery/:id', requireStaff, (req, res) => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Staff API — site content                                            */
+/* ------------------------------------------------------------------ */
+
+app.get('/api/staff/site-content', requireStaff, (req, res) => {
+  res.json({ content: getSiteContent() });
+});
+
+app.put('/api/staff/site-content', requireStaff, (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const content = readSiteContentInput(body.content !== undefined ? body.content : body);
+  const now = nowIso();
+  const upsert = db.prepare(
+    'INSERT INTO site_content (section, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(section) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+  );
+  db.exec('BEGIN');
+  try {
+    for (const [section, value] of Object.entries(content)) {
+      upsert.run(section, JSON.stringify(value), now);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  res.json({ content: getSiteContent() });
+});
+
+/* ------------------------------------------------------------------ */
 /* Staff API — media                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -930,7 +1162,8 @@ app.delete('/api/staff/media/:id', requireStaff, (req, res) => {
     db.prepare('SELECT COUNT(*) AS n FROM artists WHERE flyer = ?').get(url).n +
     db.prepare('SELECT COUNT(*) AS n FROM events WHERE hero_image = ?').get(url).n +
     db.prepare('SELECT COUNT(*) AS n FROM archive_flyers WHERE src = ?').get(url).n +
-    db.prepare('SELECT COUNT(*) AS n FROM gallery_items WHERE src = ?').get(url).n;
+    db.prepare('SELECT COUNT(*) AS n FROM gallery_items WHERE src = ?').get(url).n +
+    db.prepare('SELECT COUNT(*) AS n FROM site_content WHERE value LIKE ?').get(`%${url}%`).n;
   if (inUse > 0) throw new HttpError('This image is in use on the site. Remove it from that spot first.', 409);
   db.prepare('DELETE FROM media WHERE id = ?').run(row.id);
   const safeName = path.basename(row.filename);
