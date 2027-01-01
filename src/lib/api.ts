@@ -13,6 +13,10 @@ function loadDemoSnapshot() {
   return demoSnapshot;
 }
 
+/**
+ * Custom error class for API failures.
+ * Carries the HTTP status code for programmatic handling.
+ */
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -27,6 +31,12 @@ type RequestOptions = {
   body?: unknown;
 };
 
+/**
+ * Generic API request helper.
+ * Handles static demo mode (GitHub Pages) by serving from a cached snapshot,
+ * and normal mode by fetching from the Express server.
+ * Throws ApiError on non-OK responses or network failures.
+ */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body } = options;
 
