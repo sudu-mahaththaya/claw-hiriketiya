@@ -140,12 +140,14 @@ export type MediaItem = {
   filename: string;
   originalName: string;
   mime: string;
+  kind: 'image' | 'video';
   width: number;
   height: number;
   bytes: number;
   storage: 'seed' | 'upload';
   builtIn: boolean;
   url: string;
+  poster: string;
   createdAt: string;
 };
 

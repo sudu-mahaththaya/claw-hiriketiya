@@ -81,6 +81,10 @@ function SectionHead({ index, title }: { index: string; title: string }) {
   );
 }
 
+function isVideoSrc(src: string) {
+  return /\.(mp4|webm|mov|ogg|m4v)(\?|$)/i.test(src);
+}
+
 type Plate = { src: string; alt: string; caption: string; muted?: boolean; placeholder?: string };
 
 function ArchPlate({
@@ -99,13 +103,25 @@ function ArchPlate({
       <span className="block rounded-[18px] border border-[var(--gold)]/35 bg-[var(--paper-shadow)] p-3 sm:p-4">
         <span className="block aspect-[4/5] overflow-hidden rounded-[10px] bg-[var(--paper)]">
           {plate.src ? (
-            <img
-              src={plate.src}
-              alt={plate.alt}
-              loading={eager ? 'eager' : 'lazy'}
-              fetchPriority={eager ? 'high' : undefined}
-              className={`h-full w-full object-contain ${plate.muted ? 'opacity-80 saturate-[0.35]' : ''}`}
-            />
+            isVideoSrc(plate.src) ? (
+              <video
+                src={plate.src}
+                poster={undefined}
+                muted
+                playsInline
+                loop
+                preload="metadata"
+                className={`h-full w-full object-contain ${plate.muted ? 'opacity-80 saturate-[0.35]' : ''}`}
+              />
+            ) : (
+              <img
+                src={plate.src}
+                alt={plate.alt}
+                loading={eager ? 'eager' : 'lazy'}
+                fetchPriority={eager ? 'high' : undefined}
+                className={`h-full w-full object-contain ${plate.muted ? 'opacity-80 saturate-[0.35]' : ''}`}
+              />
+            )
           ) : (
             <span className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
               <span className="font-display text-5xl font-light italic text-[var(--ember)] sm:text-6xl">

@@ -12,3 +12,9 @@ data
 
 # Local Netlify folder
 .netlify
+
+# Local TLS certs
+.local
+
+# Rust build artifacts
+rust/*/target/

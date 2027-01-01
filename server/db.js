@@ -85,9 +85,11 @@ CREATE TABLE IF NOT EXISTS media (
   filename TEXT NOT NULL,
   original_name TEXT NOT NULL DEFAULT '',
   mime TEXT NOT NULL DEFAULT 'image/webp',
+  kind TEXT NOT NULL DEFAULT 'image',
   width INTEGER NOT NULL DEFAULT 0,
   height INTEGER NOT NULL DEFAULT 0,
   bytes INTEGER NOT NULL DEFAULT 0,
+  poster TEXT NOT NULL DEFAULT '',
   storage TEXT NOT NULL DEFAULT 'upload',
   created_at TEXT NOT NULL
 );
@@ -267,6 +269,13 @@ export async function openDatabase() {
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  // Migrate older databases to the new media columns.
+  for (const stmt of [
+    "ALTER TABLE media ADD COLUMN kind TEXT NOT NULL DEFAULT 'image'",
+    "ALTER TABLE media ADD COLUMN poster TEXT NOT NULL DEFAULT ''",
+  ]) {
+    try { db.exec(stmt); } catch { /* column already exists */ }
+  }
 
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run(key, value);

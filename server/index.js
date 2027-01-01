@@ -1,10 +1,14 @@
 import express from 'express';
+import compression from 'compression';
+import LRU from 'lru-cache';
 import { DatabaseSync } from 'node:sqlite';
 import multer from 'multer';
 import sharp from 'sharp';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   openDatabase,
   verifyPassword,
@@ -274,6 +278,10 @@ const TRACK_TYPES = new Set(['ticket_click', 'whatsapp_click', 'map_click', 'vip
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use(compression({ threshold: 1024, level: 6 }));
+
+const publicCache = new LRU({ max: 200, maxAge: 15000 });
+function clearPublicCache() { publicCache.reset(); }
 
 /* Security headers for every response. */
 app.use((req, res, next) => {
@@ -330,7 +338,13 @@ app.use('/api', (req, res, next) => {
     } else if (referer) {
       try { sourceHost = new URL(referer).host; } catch { sourceHost = ''; }
     }
-    if (sourceHost && host && sourceHost !== host) {
+    const stripPort = (h) => String(h || '').split(':')[0].toLowerCase();
+    const localHosts = new Set(['localhost', '127.0.0.1', 'theclaw.lk']);
+    const srcName = stripPort(sourceHost);
+    const hostName = stripPort(host);
+    const sameHost = srcName && hostName && srcName === hostName;
+    const bothLocal = srcName && hostName && localHosts.has(srcName) && localHosts.has(hostName);
+    if (sourceHost && host && !sameHost && !bothLocal) {
       return res.status(403).json({ error: 'Cross-origin request blocked.' });
     }
   }
@@ -357,6 +371,12 @@ app.use('/api', (req, res, next) => {
 
 app.use('/api/staff', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) clearPublicCache();
+  next();
+});
+
+app.use('/api/public', (req, res, next) => {
+  if (req.method === 'GET') res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
   next();
 });
 
@@ -460,17 +480,21 @@ function getSettings() {
 }
 
 function mediaToJson(row) {
+  const url = row.storage === 'seed' ? `/images/${row.filename}` : `/uploads/${row.filename}`;
+  const posterUrl = row.poster ? (row.storage === 'seed' ? `/images/${row.poster}` : `/uploads/${row.poster}`) : '';
   return {
     id: Number(row.id),
     filename: row.filename,
     originalName: row.original_name,
     mime: row.mime,
+    kind: row.kind || (String(row.mime || '').startsWith('video/') ? 'video' : 'image'),
     width: Number(row.width),
     height: Number(row.height),
     bytes: Number(row.bytes),
     storage: row.storage,
     builtIn: row.storage === 'seed',
-    url: row.storage === 'seed' ? `/images/${row.filename}` : `/uploads/${row.filename}`,
+    url,
+    poster: posterUrl,
     createdAt: row.created_at,
   };
 }
@@ -720,11 +744,14 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/api/public/home', (req, res) => {
+  const key = req.originalUrl;
+  const cached = publicCache.get(key);
+  if (cached) return res.json(cached);
   const nowMs = Date.now();
   const { upcoming, archive } = listEvents(nowMs);
   const primary = upcoming[0] || archive[0] || null;
   const mode = upcoming.length ? 'active' : archive.length ? 'archive' : 'empty';
-  res.json({
+  const payload = {
     now: new Date(nowMs).toISOString(),
     settings: getSettings(),
     gallery: listGallery(),
@@ -733,21 +760,31 @@ app.get('/api/public/home', (req, res) => {
     upcoming,
     archive,
     mode,
-  });
+  };
+  publicCache.set(key, payload);
+  res.json(payload);
 });
 
 app.get('/api/public/events', (req, res) => {
+  const key = req.originalUrl;
+  const cached = publicCache.get(key);
+  if (cached) return res.json(cached);
   const nowMs = Date.now();
   const { upcoming, archive } = listEvents(nowMs);
-  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), gallery: listGallery(), content: getSiteContent(), upcoming, archive });
+  const payload = { now: new Date(nowMs).toISOString(), settings: getSettings(), gallery: listGallery(), content: getSiteContent(), upcoming, archive };
+  publicCache.set(key, payload);
+  res.json(payload);
 });
 
 app.get('/api/public/events/:slug', (req, res) => {
+  const key = req.originalUrl;
+  const cached = publicCache.get(key);
+  if (cached) return res.json(cached);
   const nowMs = Date.now();
   const row = db.prepare('SELECT * FROM events WHERE slug = ?').get(req.params.slug);
   if (!row) return res.status(404).json({ error: 'That night was not found.' });
   const { upcoming, archive } = listEvents(nowMs);
-  res.json({
+  const payload = {
     now: new Date(nowMs).toISOString(),
     settings: getSettings(),
     gallery: listGallery(),
@@ -755,7 +792,9 @@ app.get('/api/public/events/:slug', (req, res) => {
     event: serializeEvent(row, nowMs),
     upcoming,
     archive,
-  });
+  };
+  publicCache.set(key, payload);
+  res.json(payload);
 });
 
 const trackLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 60, keyPrefix: 'track:' });
@@ -1273,10 +1312,12 @@ app.put('/api/staff/site-content', requireStaff, (req, res) => {
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 20 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 120 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
-    if (!/^image\/(jpeg|png|webp|avif|gif|tiff)$/i.test(file.mimetype)) {
-      cb(new HttpError('Upload a JPG, PNG, WebP, AVIF or GIF image.', 400));
+    const mime = String(file.mimetype || '');
+    const ok = /^image\/(jpeg|png|webp|avif|gif|tiff)$/i.test(mime) || /^video\/(mp4|quicktime|webm|ogg|mov|x-matroska)$/i.test(mime);
+    if (!ok) {
+      cb(new HttpError('Upload an image (JPG, PNG, WebP, AVIF, GIF) or a video (MP4, MOV, WebM).', 400));
       return;
     }
     cb(null, true);
@@ -1288,27 +1329,126 @@ app.get('/api/staff/media', requireStaff, (req, res) => {
 });
 
 app.post('/api/staff/media', requireStaff, upload.single('file'), async (req, res) => {
-  if (!req.file) throw new HttpError('Choose an image to upload.');
-  const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.webp`;
-  const outputPath = path.join(uploadsDir, filename);
-  let info;
-  try {
-    info = await sharp(req.file.buffer, { animated: false, limitInputPixels: 25000000 })
-      .rotate()
-      .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 88 })
-      .toFile(outputPath);
-  } catch {
-    throw new HttpError('That file could not be read as an image.');
-  }
+  if (!req.file) throw new HttpError('Choose an image or video to upload.');
   const originalName = String(req.file.originalname || 'upload').slice(0, 200);
-  const result = db
-    .prepare(
-      "INSERT INTO media (filename, original_name, mime, width, height, bytes, storage, created_at) VALUES (?, ?, 'image/webp', ?, ?, ?, 'upload', ?)",
-    )
-    .run(filename, originalName, info.width || 0, info.height || 0, info.size || 0, nowIso());
-  const row = db.prepare('SELECT * FROM media WHERE id = ?').get(Number(result.lastInsertRowid));
-  res.status(201).json({ media: mediaToJson(row) });
+  const mimetype = String(req.file.mimetype || '');
+  const isVideo = mimetype.startsWith('video/');
+
+  // Try the Rust media optimizer first (faster, smaller output). Fall back to
+  // sharp/ffmpeg if the binary is not available.
+  const rustBin = process.env.RUST_MEDIA_OPTIMIZER || path.join(rootDir, 'rust', 'media-optimizer', 'target', 'release', 'media-optimizer');
+  const hasRust = fs.existsSync(rustBin);
+
+  let resultRow;
+  if (hasRust) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'claw-upload-'));
+    const inputPath = path.join(tmp, 'input' + (path.extname(originalName) || (isVideo ? '.mp4' : '.bin')));
+    fs.writeFileSync(inputPath, req.file.buffer);
+    const outDir = path.join(tmp, 'out');
+    fs.mkdirSync(outDir);
+    let rustResult;
+    try {
+      rustResult = await new Promise((resolve, reject) => {
+        const cp = spawn(rustBin, [inputPath, outDir, 'auto'], { stdio: ['ignore', 'pipe', 'pipe'] });
+        let stdout = '';
+        let stderr = '';
+        cp.stdout.on('data', (d) => { stdout += d.toString(); });
+        cp.stderr.on('data', (d) => { stderr += d.toString(); });
+        cp.on('close', (code) => {
+          if (code !== 0) reject(new Error(stderr || 'optimizer failed'));
+          else {
+            try { resolve(JSON.parse(stdout.trim().split('\n').pop())); }
+            catch (e) { reject(e); }
+          }
+        });
+      });
+    } catch (err) {
+      rustResult = null;
+    }
+    if (rustResult && rustResult.filename) {
+      const srcFile = path.join(outDir, rustResult.filename);
+      const finalName = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${rustResult.filename}`;
+      const finalPath = path.join(uploadsDir, finalName);
+      if (fs.existsSync(srcFile)) { fs.copyFileSync(srcFile, finalPath); fs.unlinkSync(srcFile); }
+      let posterFinal = '';
+      if (rustResult.poster) {
+        const posterSrc = path.join(outDir, rustResult.poster);
+        const posterName = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${rustResult.poster}`;
+        const posterPath = path.join(uploadsDir, posterName);
+        if (fs.existsSync(posterSrc)) { fs.copyFileSync(posterSrc, posterPath); fs.unlinkSync(posterSrc); posterFinal = posterName; }
+      }
+      const kind = rustResult.kind || (isVideo ? 'video' : 'image');
+      const mime = rustResult.mime || (isVideo ? 'video/mp4' : 'image/webp');
+      const info = db
+        .prepare(
+          "INSERT INTO media (filename, original_name, mime, kind, width, height, bytes, poster, storage, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'upload', ?)",
+        )
+        .run(finalName, originalName, mime, kind, rustResult.width || 0, rustResult.height || 0, rustResult.bytes || 0, posterFinal, nowIso());
+      resultRow = db.prepare('SELECT * FROM media WHERE id = ?').get(Number(info.lastInsertRowid));
+      // cleanup tmp
+      try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  if (!resultRow) {
+    // Fallback path (sharp for images, ffmpeg for videos).
+    if (!isVideo) {
+      const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.webp`;
+      const outputPath = path.join(uploadsDir, filename);
+      let info;
+      try {
+        info = await sharp(req.file.buffer, { animated: false, limitInputPixels: 25000000 })
+          .rotate()
+          .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 88 })
+          .toFile(outputPath);
+      } catch {
+        throw new HttpError('That file could not be read as an image.');
+      }
+      const result = db
+        .prepare(
+          "INSERT INTO media (filename, original_name, mime, kind, width, height, bytes, storage, created_at) VALUES (?, ?, 'image/webp', 'image', ?, ?, ?, 'upload', ?)",
+        )
+        .run(filename, originalName, info.width || 0, info.height || 0, info.size || 0, nowIso());
+      resultRow = db.prepare('SELECT * FROM media WHERE id = ?').get(Number(result.lastInsertRowid));
+    } else {
+      // ffmpeg fallback
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'claw-vid-'));
+      const inputPath = path.join(tmp, 'input.mp4');
+      fs.writeFileSync(inputPath, req.file.buffer);
+      const stem = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+      const filename = `${stem}.mp4`;
+      const outputPath = path.join(uploadsDir, filename);
+      const posterName = `${stem}-poster.webp`;
+      const posterPath = path.join(uploadsDir, posterName);
+      // spawnSync already imported
+      const r = spawnSync('ffmpeg', ['-y', '-i', inputPath, '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'fast', '-crf', '23', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', outputPath], { stdio: 'ignore' });
+      if (r.status !== 0) throw new HttpError('That file could not be read as a video.');
+      // thumbnail
+      spawnSync('ffmpeg', ['-y', '-ss', '1', '-i', inputPath, '-frames:v', '1', '-vf', "scale='min(640,iw)':-2", posterPath.replace('.webp', '.jpg')], { stdio: 'ignore' });
+      // convert thumb to webp via sharp if exists
+      let posterFinal = '';
+      const jpgThumb = posterPath.replace('.webp', '.jpg');
+      if (fs.existsSync(jpgThumb)) {
+        try {
+          await sharp(jpgThumb).webp({ quality: 85 }).toFile(posterPath);
+          fs.unlinkSync(jpgThumb);
+          posterFinal = posterName;
+        } catch { posterFinal = ''; }
+      }
+      const bytes = fs.existsSync(outputPath) ? fs.statSync(outputPath).size : 0;
+      const result = db
+        .prepare(
+          "INSERT INTO media (filename, original_name, mime, kind, width, height, bytes, poster, storage, created_at) VALUES (?, ?, 'video/mp4', 'video', 0, 0, ?, ?, 'upload', ?)",
+        )
+        .run(filename, originalName, bytes, posterFinal, nowIso());
+      resultRow = db.prepare('SELECT * FROM media WHERE id = ?').get(Number(result.lastInsertRowid));
+      try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  if (!resultRow) throw new HttpError('Upload failed.');
+  res.status(201).json({ media: mediaToJson(resultRow) });
 });
 
 app.delete('/api/staff/media/:id', requireStaff, (req, res) => {
@@ -1327,6 +1467,10 @@ app.delete('/api/staff/media/:id', requireStaff, (req, res) => {
   const safeName = path.basename(row.filename);
   const filePath = path.join(uploadsDir, safeName);
   if (filePath.startsWith(uploadsDir) && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  if (row.poster) {
+    const posterPath = path.join(uploadsDir, path.basename(row.poster));
+    if (posterPath.startsWith(uploadsDir) && fs.existsSync(posterPath)) fs.unlinkSync(posterPath);
+  }
   res.status(204).end();
 });
 
@@ -1858,7 +2002,7 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err instanceof multer.MulterError) {
     const message =
-      err.code === 'LIMIT_FILE_SIZE' ? 'That image is larger than 20 MB. Choose a smaller file.' : 'Upload failed. Try one image at a time.';
+      err.code === 'LIMIT_FILE_SIZE' ? 'That file is larger than 120 MB. Choose a smaller file.' : 'Upload failed. Try one file at a time.';
     return res.status(400).json({ error: message });
   }
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request was not valid JSON.' });
@@ -1871,7 +2015,22 @@ if (!fs.existsSync(indexHtmlPath)) {
   console.warn('[claw] dist/index.html is not built yet. Run "npm run build" for the production site, or use "npm run dev".');
 }
 
-app.listen(PORT, '0.0.0.0', () => {
+const httpServer = app.listen(PORT, '0.0.0.0', () => {
   console.log(`[claw] API and site server listening on http://localhost:${PORT}`);
   console.log(`[claw] Data folder: ${dataDir}`);
 });
+httpServer.requestTimeout = 120000;
+httpServer.headersTimeout = 125000;
+
+const shutdown = (signal) => {
+  console.log(`[claw] ${signal} received, shutting down.`);
+  httpServer.close(() => {
+    try { db.close(); } catch {}
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+};
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('uncaughtException', (err) => { console.error('[claw] uncaughtException:', err); });
+process.on('unhandledRejection', (err) => { console.error('[claw] unhandledRejection:', err); });

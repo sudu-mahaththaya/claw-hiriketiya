@@ -312,7 +312,7 @@ export function MediaPage() {
     setBusy(false);
     setProgress('');
     if (fileRef.current) fileRef.current.value = '';
-    if (added > 0) toast(`${added} ${added === 1 ? 'image' : 'images'} added to the library.`);
+    if (added > 0) toast(`${added} ${added === 1 ? 'file' : 'files'} added to the library.`);
     if (firstError) setError(firstError);
   };
 
@@ -349,7 +349,7 @@ export function MediaPage() {
           ref={fileRef}
           id="media-upload"
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/quicktime,video/webm"
           multiple
           className="sr-only"
           disabled={busy}
@@ -372,7 +372,7 @@ export function MediaPage() {
             {busy ? progress || 'Uploading…' : 'Drop in a flyer, or choose images'}
           </span>
           <span className="text-xs leading-relaxed text-[var(--ink)]/55">
-            JPG, PNG, WebP, AVIF or GIF · up to 20 MB each · choose more than one at a time
+            Images or videos · up to 120 MB each · choose more than one at a time
           </span>
         </label>
       </div>
@@ -400,7 +400,11 @@ export function MediaPage() {
           {overview.media.map((item) => (
             <article key={item.id} className="staff-card flex min-w-0 flex-col p-3">
               <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden border border-[var(--gold)]/40 bg-[var(--paper-shadow)]/70">
-                <img src={item.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+                {item.kind === 'video' ? (
+                  <video src={item.url} poster={item.poster || undefined} className="h-full w-full object-contain" muted playsInline preload="metadata" />
+                ) : (
+                  <img src={item.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+                )}
               </div>
               <div className="flex min-w-0 flex-1 flex-col pt-3">
                 <p className="truncate text-sm font-medium" title={item.originalName || item.filename}>

@@ -68,7 +68,11 @@ export default function MediaPicker({ value, onChange, label = 'Artwork', allowE
       <div className="flex min-w-0 items-center gap-4 border border-[var(--gold)]/70 bg-[var(--panel)] p-3">
         <div className="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-[var(--gold)]/70 bg-[var(--paper-shadow)]">
           {value ? (
-            <img src={value} alt="" className="h-full w-full object-contain" />
+            selected?.kind === 'video' ? (
+              <video src={value} className="h-full w-full object-contain" muted playsInline />
+            ) : (
+              <img src={value} alt="" className="h-full w-full object-contain" />
+            )
           ) : (
             <ImagePlus size={22} className="text-[var(--deep-gold)]" aria-hidden="true" />
           )}
@@ -127,7 +131,7 @@ export default function MediaPicker({ value, onChange, label = 'Artwork', allowE
                   ref={fileRef}
                   id="picker-upload"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/quicktime,video/webm"
                   className="sr-only"
                   disabled={uploading}
                   onChange={(e) => void upload(e.target.files?.[0])}
@@ -156,7 +160,11 @@ export default function MediaPicker({ value, onChange, label = 'Artwork', allowE
                     }`}
                   >
                     <span className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-[var(--paper-shadow)]">
-                      <img src={item.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+                      {item.kind === 'video' ? (
+                        <video src={item.url} poster={item.poster || undefined} className="h-full w-full object-contain" muted playsInline preload="metadata" />
+                      ) : (
+                        <img src={item.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+                      )}
                       {active && (
                         <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--panel)] text-[var(--ink)]">
                           <Check size={14} aria-hidden="true" />
