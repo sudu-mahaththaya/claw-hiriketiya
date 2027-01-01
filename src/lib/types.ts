@@ -1,3 +1,7 @@
+/**
+ * Site-wide settings configured by staff.
+ * Controls contact info, social links, and location display.
+ */
 export type Settings = {
   whatsapp_number: string;
   email: string;
@@ -6,6 +10,10 @@ export type Settings = {
   facebook_followers: string;
 };
 
+/**
+ * An artist/DJ profile reusable across events.
+ * Stores name, bio, flyer image, and Instagram handle.
+ */
 export type Artist = {
   id: number;
   name: string;
@@ -17,6 +25,10 @@ export type Artist = {
   updatedAt?: string;
 };
 
+/**
+ * An artist assigned to a specific event's lineup,
+ * extending the base Artist with set time and sort order.
+ */
 export type LineupArtist = Artist & { setTime: string; sortOrder: number };
 
 export type Faq = { id: number; question: string; answer: string };
@@ -90,7 +102,19 @@ export type SiteContent = {
   faq: SiteContentFaqItem[];
 };
 
+/**
+ * Ticket sale status for an event.
+ * - 'on_sale': tickets available for purchase
+ * - 'sold_out': no tickets remaining
+ * - 'doors_only': tickets only at the door
+ */
 export type TicketStatus = 'on_sale' | 'sold_out' | 'doors_only';
+/**
+ * Event lifecycle state, managed automatically by the system.
+ * - 'upcoming': event hasn't started yet
+ * - 'live': event is currently happening
+ * - 'archived': event has ended and moved to archive
+ */
 export type EventLifecycle = 'upcoming' | 'live' | 'archived';
 
 export type EventItem = {
@@ -221,6 +245,13 @@ export type AnalyticsResponse = {
 };
 
 
+/**
+ * Reservation follow-up status tracked by staff.
+ * - 'new': just submitted
+ * - 'contacted': staff has reached out
+ * - 'confirmed': booking confirmed
+ * - 'cancelled': reservation cancelled
+ */
 export type ReservationStatus = 'new' | 'contacted' | 'confirmed' | 'cancelled';
 
 export type ReservationItem = {

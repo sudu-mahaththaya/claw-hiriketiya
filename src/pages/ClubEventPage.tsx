@@ -143,7 +143,7 @@ export default function ClubEventPage() {
     return (
       <div className="club-page" id="top">
         <div className="club-event-state">
-          <img src="/images/club-logo.png" alt="CLAW Hiriketiya" />
+          <img src="/images/club-logo.png" alt="CLAW Hiriketiya" loading="lazy" decoding="async" />
           <p className="club-eyebrow">CLAW Hiriketiya</p>
           <h1 className="club-h2">{error}</h1>
           <p className="club-lead">Head back to The Club for the next night, tickets and past flyers.</p>
@@ -159,7 +159,7 @@ export default function ClubEventPage() {
     return (
       <div className="club-page" id="top">
         <div className="club-event-state">
-          <img src="/images/club-logo.png" alt="CLAW Hiriketiya" />
+          <img src="/images/club-logo.png" alt="CLAW Hiriketiya" loading="lazy" decoding="async" />
           <p className="club-eyebrow">CLAW Hiriketiya</p>
           <p className="club-lead">Opening the night…</p>
         </div>
@@ -185,7 +185,7 @@ export default function ClubEventPage() {
       <header className={`club-nav ${scrolled ? 'scrolled' : ''}`}>
         <div className="club-wrap">
           <Link className="club-brand" to="/" aria-label="CLAW Hiriketiya — back to The Club">
-            <img src="/images/club-logo.png" alt="CLAW" width={470} height={181} />
+            <img src="/images/club-logo.png" alt="CLAW" width={470} height={181} loading="lazy" decoding="async" />
             <span className="club-brand-sub">Hiriketiya</span>
           </Link>
           <nav className="club-nav-links" aria-label="Primary">
@@ -233,7 +233,7 @@ export default function ClubEventPage() {
       <main id="club-main">
         {/* Event hero */}
         <section className="club-hero club-event-hero" aria-label={event.headline}>
-          <img className="club-hero-bg" src={heroImage} alt="" aria-hidden="true" />
+          <img className="club-hero-bg" src={heroImage} alt="" aria-hidden="true" loading="eager" fetchPriority="high" decoding="async" />
           <div className="club-hero-shade" aria-hidden="true" />
           <div className="club-hero-inner club-event-hero-inner">
             <Link className="club-event-back" to="/#past">
@@ -396,7 +396,7 @@ export default function ClubEventPage() {
                       {artist.flyer ? (
                         <img src={artist.flyer} alt={`${artist.name} — artist artwork`} loading="lazy" decoding="async" />
                       ) : (
-                        <img className="logo" src="/images/club-logo.png" alt="CLAW word-mark" loading="lazy" />
+                        <img className="logo" src="/images/club-logo.png" alt="CLAW word-mark" loading="lazy" decoding="async" />
                       )}
                     </div>
                     <div className="club-lineup-body">
@@ -572,7 +572,7 @@ export default function ClubEventPage() {
             </button>
           </div>
           <div className="club-lb-stage">
-            <img src={lightboxItem.src} alt={lightboxItem.caption} />
+            <img src={lightboxItem.src} alt={lightboxItem.caption} loading="lazy" decoding="async" />
           </div>
           <button type="button" className="club-lb-btn club-lb-prev" aria-label="Previous flyer" onClick={() => setLightbox((lightbox - 1 + flyers.length) % flyers.length)}>
             <ChevronLeft size={20} aria-hidden="true" />

@@ -501,7 +501,9 @@ export default function ClubExperiencePage() {
               alt="CLAW"
               width={470}
               height={181}
+              loading="eager"
               fetchPriority="high"
+              decoding="async"
             />
             <span className="club-brand-sub">Hiriketiya</span>
           </a>
@@ -625,10 +627,11 @@ export default function ClubExperiencePage() {
                   <img
                     src={primary.heroImage || primary.artists.find((a) => a.flyer)?.flyer}
                     alt={`${primary.headline} — official event artwork`}
+                    loading="lazy"
                     decoding="async"
                   />
                 ) : (
-                  <img className="logo" src="/images/club-logo.png" alt="CLAW word-mark" width={470} height={181} />
+                  <img className="logo" src="/images/club-logo.png" alt="CLAW word-mark" width={470} height={181} loading="lazy" decoding="async" />
                 )}
               </div>
               <div className="club-next-info club-reveal from-right">
@@ -956,7 +959,7 @@ export default function ClubExperiencePage() {
                         {flyer ? (
                           <img src={flyer} alt={`${event.headline} — event artwork`} loading="lazy" decoding="async" />
                         ) : (
-                          <img className="logo" src="/images/club-logo.png" alt="CLAW word-mark" loading="lazy" />
+                          <img className="logo" src="/images/club-logo.png" alt="CLAW word-mark" loading="lazy" decoding="async" />
                         )}
                       </div>
                       <div className="club-past-body">
@@ -1248,7 +1251,7 @@ export default function ClubExperiencePage() {
           <div className="club-f-grid">
             <div className="club-f-brand">
               <p className="club-eyebrow">Hiriketiya</p>
-              <img src="/images/club-logo.png" alt="CLAW word-mark" loading="lazy" />
+              <img src="/images/club-logo.png" alt="CLAW word-mark" loading="lazy" decoding="async" />
               <div className="tag">Restaurant · Lounge · Club</div>
               <p>By day, follow the waves. By night, follow the crab.</p>
             </div>

@@ -143,7 +143,7 @@ export default function StaffApp() {
   if (!overview) {
     return overviewError ? (
       <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--paper)] px-6 text-center text-[var(--ink)]">
-        <img src="/images/club-logo.png" alt="" className="h-8 w-auto object-contain" />
+        <img src="/images/club-logo.png" alt="" loading="lazy" decoding="async" className="h-8 w-auto object-contain" />
         <p className="font-display max-w-lg text-3xl font-light">{overviewError}</p>
         <div className="flex flex-wrap justify-center gap-3">
           <button type="button" onClick={() => void refreshOverview()} className="staff-btn staff-btn-primary">
@@ -189,7 +189,7 @@ export default function StaffApp() {
 function StaffLoading({ label = 'Checking your session…' }: { label?: string }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--paper)] px-6 text-center text-[var(--ink)]">
-      <img src="/images/club-logo.png" alt="" className="h-8 w-auto object-contain" />
+      <img src="/images/club-logo.png" alt="" loading="lazy" decoding="async" className="h-8 w-auto object-contain" />
       <p className="font-display text-2xl font-light italic">{label}</p>
       <span className="sr-only" role="status">
         Loading
@@ -252,7 +252,7 @@ function StaffShell({
       <header className="sticky top-0 z-40 border-b border-[var(--gold)]/60 bg-[var(--paper)]/95 backdrop-blur">
         <div className="mx-auto flex min-h-[62px] w-full max-w-[1480px] items-center gap-3 px-4 sm:px-6">
           <Link to="/staff" className="flex min-h-[44px] items-center gap-2.5" aria-label="Staff desk home">
-            <img src="/images/club-logo.png" alt="" className="h-7 w-auto object-contain" />
+            <img src="/images/club-logo.png" alt="" loading="lazy" decoding="async" className="h-7 w-auto object-contain" />
             <span className="border-l border-[var(--gold)]/40 pl-3 text-[11px] font-medium uppercase tracking-[0.26em] text-[var(--gold)]">
               Staff Desk
             </span>
@@ -360,16 +360,18 @@ function StaffLogin({ onLoggedIn }: { onLoggedIn: (user: StaffUser) => void }) {
           src="/images/club-red-lounge.webp"
           alt=""
           aria-hidden="true"
+          loading="lazy"
+          decoding="async"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
         />
         <div className="relative flex items-center gap-3">
-          <img src="/images/club-logo.png" alt="" className="h-8 w-auto object-contain" />
+          <img src="/images/club-logo.png" alt="" loading="lazy" decoding="async" className="h-8 w-auto object-contain" />
           <span className="border-l border-[var(--gold)]/40 pl-3 text-[10px] font-medium uppercase tracking-[0.32em] text-[var(--gold)]">Hiriketiya</span>
         </div>
         <div className="relative mx-auto w-full max-w-md py-8">
           <div className="rounded-[18px] border border-[var(--gold)]/35 bg-[var(--paper-shadow)] p-3 sm:p-4">
             <div className="aspect-[4/5] overflow-hidden rounded-[10px] bg-[var(--paper)]">
-              <img src="/images/club-hero-poster.webp" alt="" className="h-full w-full object-cover" />
+              <img src="/images/club-hero-poster.webp" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
             </div>
           </div>
           <p className="mt-5 text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--gold)]">
@@ -398,7 +400,7 @@ function StaffLogin({ onLoggedIn }: { onLoggedIn: (user: StaffUser) => void }) {
           </Link>
 
           <div className="mt-10 flex items-center gap-3 lg:hidden">
-            <img src="/images/club-logo.png" alt="" className="h-7 w-auto object-contain" />
+            <img src="/images/club-logo.png" alt="" loading="lazy" decoding="async" className="h-7 w-auto object-contain" />
             <span className="border-l border-[var(--gold)]/40 pl-3 text-[10px] font-medium uppercase tracking-[0.32em] text-[var(--gold)]">Hiriketiya</span>
           </div>
 
@@ -568,6 +570,8 @@ function OverviewPage() {
             src="/images/club-red-lounge.webp"
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.16]"
           />
           <div className="relative flex flex-col gap-8 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between lg:p-10">

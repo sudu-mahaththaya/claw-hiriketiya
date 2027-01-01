@@ -77,7 +77,7 @@ export function SiteHeader({
       >
         <div className="mx-auto flex min-h-[64px] w-full max-w-7xl items-center gap-x-3 gap-y-2 px-5 py-2 sm:gap-x-6 sm:px-8 lg:px-12">
           <a href={brandHref} className="flex min-h-[48px] shrink-0 items-center gap-2.5 sm:gap-3" aria-label="CLAW Hiriketiya home">
-            <img src={logoUrl} alt="" className="h-7 w-auto shrink-0 object-contain sm:h-8" />
+            <img src={logoUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-7 w-auto shrink-0 object-contain sm:h-8" />
             <span className="border-l border-[var(--gold)]/40 pl-3 text-[10px] font-medium uppercase tracking-[0.32em] text-[var(--gold)]">
               Hiriketiya
             </span>
@@ -136,7 +136,7 @@ export function SiteHeader({
           <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-3">
-                <img src={logoUrl} alt="" className="h-7 w-auto object-contain" />
+                <img src={logoUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-7 w-auto object-contain" />
                 <span className="border-l border-[var(--gold)]/40 pl-3 text-[10px] font-medium uppercase tracking-[0.32em] text-[var(--gold)]">
                   Hiriketiya
                 </span>
@@ -234,7 +234,7 @@ export function SiteFooter({
           </h2>
         </div>
         <div className="mt-10 flex items-center gap-4">
-          <img src={logoUrl} alt="" loading="lazy" className="h-9 w-auto object-contain" />
+          <img src={logoUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-9 w-auto object-contain" />
           <p className={labelCls}>Restaurant · Lounge · Club — Hiriketiya</p>
         </div>
         <p aria-hidden="true" className="font-display mt-4 font-light leading-[0.85] tracking-tight text-[clamp(5rem,22vw,17rem)]">

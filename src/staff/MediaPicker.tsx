@@ -71,7 +71,7 @@ export default function MediaPicker({ value, onChange, label = 'Artwork', allowE
             selected?.kind === 'video' ? (
               <video src={value} className="h-full w-full object-contain" muted playsInline />
             ) : (
-              <img src={value} alt="" className="h-full w-full object-contain" />
+              <img src={value} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
             )
           ) : (
             <ImagePlus size={22} className="text-[var(--deep-gold)]" aria-hidden="true" />

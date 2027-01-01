@@ -119,6 +119,7 @@ function ArchPlate({
                 alt={plate.alt}
                 loading={eager ? 'eager' : 'lazy'}
                 fetchPriority={eager ? 'high' : undefined}
+                decoding="async"
                 className={`h-full w-full object-contain ${plate.muted ? 'opacity-80 saturate-[0.35]' : ''}`}
               />
             )
@@ -542,7 +543,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
         menuLinks={menuLinks}
       />
 
-      <main className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
+      <main id="club-main" className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
         {/* 01 Invitation / Hero */}
         <section id="invitation" aria-labelledby="hero-heading" className="pb-20 pt-10 sm:pt-16">
           <div className="grid min-w-0 gap-14 lg:grid-cols-12 lg:gap-8">
@@ -906,6 +907,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
+                decoding="async"
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.12]"
               />
               <div
@@ -1107,6 +1109,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
             alt=""
             aria-hidden="true"
             loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06]"
           />
           <div className="relative">
@@ -1313,6 +1316,8 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                   <img
                     src={plates[lightbox].src}
                     alt={plates[lightbox].alt}
+                    loading="lazy"
+                    decoding="async"
                     className={`max-h-[calc(100dvh-var(--safe-area-inset-top)-13rem)] w-auto max-w-full object-contain ${
                       plates[lightbox].muted ? 'opacity-85 saturate-[0.35]' : ''
                     }`}
@@ -1381,7 +1386,7 @@ export function EmptySite({ settings }: { settings: Settings }) {
         ]}
         brandHref="/"
       />
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 py-24 sm:px-8 lg:px-12">
+      <main id="club-main" className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 py-24 sm:px-8 lg:px-12">
         <p className={labelCls}>CLAW Hiriketiya — Dance club and nightclub</p>
         <h1 className="font-display mt-6 max-w-3xl font-light leading-[1.02] text-[clamp(2.8rem,8vw,6rem)]">
           The next night is <span className="italic text-[var(--ember)]">being prepared.</span>

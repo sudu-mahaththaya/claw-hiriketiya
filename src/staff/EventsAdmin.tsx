@@ -94,6 +94,8 @@ export function EventsListPage() {
                   <img
                     src={event.heroImage || event.artists.find((a) => a.flyer)?.flyer}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-contain"
                   />
                 ) : (
@@ -823,7 +825,7 @@ function LineupForm({ event, onUpdated }: FormProps) {
                 </span>
                 <span className="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-[var(--gold)]/60 bg-[var(--paper-shadow)]">
                   {artist?.flyer ? (
-                    <img src={artist.flyer} alt="" className="h-full w-full object-contain" />
+                    <img src={artist.flyer} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
                   ) : (
                     <Users size={20} className="text-[var(--deep-gold)]" aria-hidden="true" />
                   )}

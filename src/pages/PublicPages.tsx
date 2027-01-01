@@ -20,7 +20,7 @@ const btnOutline = 'c-btn c-btn-ghost min-h-[48px]';
 function LoadingScreen() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--paper)] px-6 text-center text-[var(--ink)]">
-      <img src="/images/club-logo.png" alt="" className="h-8 w-auto object-contain" />
+      <img src="/images/club-logo.png" alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-8 w-auto object-contain" />
       <p className="font-display text-2xl font-light italic">Opening the invitation…</p>
       <span className="sr-only" role="status">
         Loading
@@ -32,7 +32,7 @@ function LoadingScreen() {
 function ErrorScreen({ message, onRetry, home = false }: { message: string; onRetry?: () => void; home?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--paper)] px-6 text-center text-[var(--ink)]">
-      <img src="/images/club-logo.png" alt="" className="h-8 w-auto object-contain" />
+      <img src="/images/club-logo.png" alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-8 w-auto object-contain" />
       <p className="font-display max-w-lg text-3xl font-light leading-snug">
         {message}
       </p>
@@ -163,6 +163,7 @@ function ArtworkFrame({
             src={src}
             alt={alt}
             loading="lazy"
+            decoding="async"
             className={`h-full w-full object-contain ${muted ? 'opacity-80 saturate-[0.35]' : ''}`}
           />
         ) : (
@@ -330,7 +331,7 @@ export function EventsIndexPage() {
         brandHref="/"
       />
 
-      <main className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
+      <main id="club-main" className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
         <section className="pb-16 pt-10 sm:pb-20 sm:pt-16">
           <p className={labelCls}>01 — All nights - Dance club and nightclub</p>
           <h1 className="font-display mt-6 max-w-4xl font-light leading-[0.98] text-[clamp(2.8rem,8vw,6.3rem)]">
@@ -412,6 +413,7 @@ export function EventsIndexPage() {
             alt=""
             aria-hidden="true"
             loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06]"
           />
           <div className="relative">
@@ -486,6 +488,8 @@ export function EventsIndexPage() {
                   <img
                     src={lightboxItem.src}
                     alt={lightboxItem.alt}
+                    loading="lazy"
+                    decoding="async"
                     className="max-h-[calc(100dvh-var(--safe-area-inset-top)-13rem)] w-auto max-w-full object-contain opacity-90 saturate-[0.45]"
                   />
                 </div>
