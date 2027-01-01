@@ -565,8 +565,8 @@ export default function ClubEventPage() {
       {lightboxItem && lightbox !== null && (
         <div className="club-lb" role="dialog" aria-modal="true" aria-label="Flyer viewer">
           <div className="club-lb-top">
-            <span className="club-lb-cap">{lightboxItem.caption}</span>
-            <span className="club-lb-count">{lightbox + 1} / {flyers.length}</span>
+            <span className="club-lb-cap" aria-live="polite">{lightboxItem.caption}</span>
+            <span className="club-lb-count" aria-live="polite">{lightbox + 1} / {flyers.length}</span>
             <button ref={closeLbRef} type="button" className="club-lb-close" aria-label="Close flyer viewer" onClick={() => setLightbox(null)}>
               <X size={18} aria-hidden="true" />
             </button>
