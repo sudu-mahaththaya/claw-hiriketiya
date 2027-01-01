@@ -1,0 +1,1022 @@
+{
+  "events": {
+    "now": "2027-01-01T08:17:48.070Z",
+    "settings": {
+      "whatsapp_number": "94706633633",
+      "email": "clawhiriketiya@gmail.com",
+      "map_url": "https://www.google.com/maps/search/?api=1&query=CLAW+Hiriketiya",
+      "location_label": "219 Hiriketiya Rd, Dikwella, Sri Lanka",
+      "facebook_followers": "11K"
+    },
+    "upcoming": [
+      {
+        "id": 1,
+        "slug": "2027-01-01",
+        "path": "/events/2027-01-01",
+        "headline": "DJ SHEY x ZE SILVA",
+        "announcement": "First night of the year.",
+        "startsAt": "2027-01-01T15:30:00.000Z",
+        "endsAt": "2027-01-02T00:30:00.000Z",
+        "date": "2027-01-01",
+        "doorsTime": "21:00",
+        "endTime": "06:00",
+        "doorsLabel": "9PM",
+        "endLabel": "6AM",
+        "day": "01",
+        "month": "January",
+        "year": "2027",
+        "monthShort": "Jan",
+        "weekday": "Friday",
+        "dateKey": "2027-01-01",
+        "shortDate": "01 Jan 2027",
+        "longDate": "01 January 2027",
+        "heroImage": "/claw-hiriketiya/images/hero-pavilion.webp",
+        "ticketUrl": "https://mytickets.lk/events/claw-nightclub-hiriketiya",
+        "ticketNote": "Prices and availability are shown on MyTickets.lk",
+        "ticketStatus": "on_sale",
+        "ticketsOnSale": true,
+        "doorNote": "Physical NIC or passport required.",
+        "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+        "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+        "entryRules": [
+          "Live MyTickets QR only - no screenshots or forwarded QR.",
+          "Physical NIC or passport required.",
+          "Tickets are non-refundable, entry only.",
+          "Under 5 prohibited.",
+          "Ages 5 to 17 dining hours only with a guardian.",
+          "Nightclub age rules apply.",
+          "Sound and strobe lighting advisory.",
+          "Please check your ticket or WhatsApp to confirm."
+        ],
+        "artists": [
+          {
+            "id": 1,
+            "name": "DJ SHEY",
+            "flyer": "/claw-hiriketiya/images/dj-shey.webp",
+            "bio": "",
+            "instagram": "",
+            "setTime": "",
+            "sortOrder": 0
+          },
+          {
+            "id": 2,
+            "name": "ZE SILVA",
+            "flyer": "/claw-hiriketiya/images/ze-silva.webp",
+            "bio": "",
+            "instagram": "",
+            "setTime": "",
+            "sortOrder": 1
+          }
+        ],
+        "faqs": [
+          {
+            "id": 1,
+            "question": "When is it?",
+            "answer": "Friday 01 January 2027, 9PM to 6AM."
+          },
+          {
+            "id": 2,
+            "question": "Where is CLAW?",
+            "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+          },
+          {
+            "id": 3,
+            "question": "How do I get tickets?",
+            "answer": "Book on MyTickets.lk using any Tickets button on this page."
+          },
+          {
+            "id": 4,
+            "question": "What is the price?",
+            "answer": "Prices and availability are shown on MyTickets.lk."
+          },
+          {
+            "id": 5,
+            "question": "What are the set times?",
+            "answer": "Set times TBA. DJ SHEY x ZE SILVA all night, 9PM to 6AM."
+          },
+          {
+            "id": 6,
+            "question": "How do I book a VIP table?",
+            "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+          },
+          {
+            "id": 7,
+            "question": "What ID do I need?",
+            "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+          },
+          {
+            "id": 8,
+            "question": "Is there a dress code?",
+            "answer": "Not published here - please check your ticket or ask on WhatsApp."
+          },
+          {
+            "id": 9,
+            "question": "How do I contact CLAW?",
+            "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+          }
+        ],
+        "archiveFlyers": [],
+        "gallery": [
+          {
+            "src": "/claw-hiriketiya/images/hero-pavilion.webp",
+            "caption": "ARCHIVED - DJ SHEY X ZE SILVA",
+            "alt": "DJ SHEY x ZE SILVA archived flyer"
+          },
+          {
+            "src": "/claw-hiriketiya/images/dj-shey.webp",
+            "caption": "DJ SHEY",
+            "alt": "DJ SHEY flyer"
+          },
+          {
+            "src": "/claw-hiriketiya/images/ze-silva.webp",
+            "caption": "ZE SILVA",
+            "alt": "ZE SILVA flyer"
+          }
+        ],
+        "status": "upcoming",
+        "archived": false,
+        "isLive": false,
+        "campaign": "claw_2027_01_01",
+        "createdAt": "2027-01-01T04:06:49.784Z",
+        "updatedAt": "2027-01-01T04:06:49.784Z"
+      }
+    ],
+    "archive": [
+      {
+        "id": 2,
+        "slug": "2026-12-31-nye",
+        "path": "/events/2026-12-31-nye",
+        "headline": "NYE 2026",
+        "announcement": "Kept on file.",
+        "startsAt": "2026-12-31T15:30:00.000Z",
+        "endsAt": "2027-01-01T00:30:00.000Z",
+        "date": "2026-12-31",
+        "doorsTime": "21:00",
+        "endTime": "06:00",
+        "doorsLabel": "9PM",
+        "endLabel": "6AM",
+        "day": "31",
+        "month": "December",
+        "year": "2026",
+        "monthShort": "Dec",
+        "weekday": "Thursday",
+        "dateKey": "2026-12-31",
+        "shortDate": "31 Dec 2026",
+        "longDate": "31 December 2026",
+        "heroImage": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+        "ticketUrl": "",
+        "ticketNote": "Tickets for this night are closed.",
+        "ticketStatus": "on_sale",
+        "ticketsOnSale": false,
+        "doorNote": "Physical NIC or passport required.",
+        "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+        "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+        "entryRules": [
+          "Live MyTickets QR only - no screenshots or forwarded QR.",
+          "Physical NIC or passport required.",
+          "Tickets are non-refundable, entry only.",
+          "Under 5 prohibited.",
+          "Ages 5 to 17 dining hours only with a guardian.",
+          "Nightclub age rules apply.",
+          "Sound and strobe lighting advisory.",
+          "Please check your ticket or WhatsApp to confirm."
+        ],
+        "artists": [],
+        "faqs": [
+          {
+            "id": 10,
+            "question": "When is it?",
+            "answer": "Thursday 31 December 2026, 9PM to 6AM."
+          },
+          {
+            "id": 11,
+            "question": "Where is CLAW?",
+            "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+          },
+          {
+            "id": 12,
+            "question": "How do I get tickets?",
+            "answer": "Book on MyTickets.lk using any Tickets button on this page."
+          },
+          {
+            "id": 13,
+            "question": "What is the price?",
+            "answer": "Prices and availability are shown on MyTickets.lk."
+          },
+          {
+            "id": 14,
+            "question": "What are the set times?",
+            "answer": "Set times TBA. NYE 2026 all night, 9PM to 6AM."
+          },
+          {
+            "id": 15,
+            "question": "How do I book a VIP table?",
+            "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+          },
+          {
+            "id": 16,
+            "question": "What ID do I need?",
+            "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+          },
+          {
+            "id": 17,
+            "question": "Is there a dress code?",
+            "answer": "Not published here - please check your ticket or ask on WhatsApp."
+          },
+          {
+            "id": 18,
+            "question": "How do I contact CLAW?",
+            "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+          }
+        ],
+        "archiveFlyers": [
+          {
+            "id": 1,
+            "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+            "caption": "ARCHIVED - NYE 2026"
+          }
+        ],
+        "gallery": [
+          {
+            "src": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+            "caption": "ARCHIVED - NYE 2026",
+            "alt": "NYE 2026 archived flyer"
+          },
+          {
+            "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+            "caption": "ARCHIVED - NYE 2026",
+            "alt": "ARCHIVED - NYE 2026 flyer"
+          }
+        ],
+        "status": "archived",
+        "archived": true,
+        "isLive": false,
+        "campaign": "claw_2026_12_31",
+        "createdAt": "2027-01-01T04:06:49.784Z",
+        "updatedAt": "2027-01-01T04:06:49.784Z"
+      }
+    ]
+  },
+  "bySlug": {
+    "2027-01-01": {
+      "now": "2027-01-01T08:17:48.077Z",
+      "settings": {
+        "whatsapp_number": "94706633633",
+        "email": "clawhiriketiya@gmail.com",
+        "map_url": "https://www.google.com/maps/search/?api=1&query=CLAW+Hiriketiya",
+        "location_label": "219 Hiriketiya Rd, Dikwella, Sri Lanka",
+        "facebook_followers": "11K"
+      },
+      "event": {
+        "id": 1,
+        "slug": "2027-01-01",
+        "path": "/events/2027-01-01",
+        "headline": "DJ SHEY x ZE SILVA",
+        "announcement": "First night of the year.",
+        "startsAt": "2027-01-01T15:30:00.000Z",
+        "endsAt": "2027-01-02T00:30:00.000Z",
+        "date": "2027-01-01",
+        "doorsTime": "21:00",
+        "endTime": "06:00",
+        "doorsLabel": "9PM",
+        "endLabel": "6AM",
+        "day": "01",
+        "month": "January",
+        "year": "2027",
+        "monthShort": "Jan",
+        "weekday": "Friday",
+        "dateKey": "2027-01-01",
+        "shortDate": "01 Jan 2027",
+        "longDate": "01 January 2027",
+        "heroImage": "/claw-hiriketiya/images/hero-pavilion.webp",
+        "ticketUrl": "https://mytickets.lk/events/claw-nightclub-hiriketiya",
+        "ticketNote": "Prices and availability are shown on MyTickets.lk",
+        "ticketStatus": "on_sale",
+        "ticketsOnSale": true,
+        "doorNote": "Physical NIC or passport required.",
+        "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+        "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+        "entryRules": [
+          "Live MyTickets QR only - no screenshots or forwarded QR.",
+          "Physical NIC or passport required.",
+          "Tickets are non-refundable, entry only.",
+          "Under 5 prohibited.",
+          "Ages 5 to 17 dining hours only with a guardian.",
+          "Nightclub age rules apply.",
+          "Sound and strobe lighting advisory.",
+          "Please check your ticket or WhatsApp to confirm."
+        ],
+        "artists": [
+          {
+            "id": 1,
+            "name": "DJ SHEY",
+            "flyer": "/claw-hiriketiya/images/dj-shey.webp",
+            "bio": "",
+            "instagram": "",
+            "setTime": "",
+            "sortOrder": 0
+          },
+          {
+            "id": 2,
+            "name": "ZE SILVA",
+            "flyer": "/claw-hiriketiya/images/ze-silva.webp",
+            "bio": "",
+            "instagram": "",
+            "setTime": "",
+            "sortOrder": 1
+          }
+        ],
+        "faqs": [
+          {
+            "id": 1,
+            "question": "When is it?",
+            "answer": "Friday 01 January 2027, 9PM to 6AM."
+          },
+          {
+            "id": 2,
+            "question": "Where is CLAW?",
+            "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+          },
+          {
+            "id": 3,
+            "question": "How do I get tickets?",
+            "answer": "Book on MyTickets.lk using any Tickets button on this page."
+          },
+          {
+            "id": 4,
+            "question": "What is the price?",
+            "answer": "Prices and availability are shown on MyTickets.lk."
+          },
+          {
+            "id": 5,
+            "question": "What are the set times?",
+            "answer": "Set times TBA. DJ SHEY x ZE SILVA all night, 9PM to 6AM."
+          },
+          {
+            "id": 6,
+            "question": "How do I book a VIP table?",
+            "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+          },
+          {
+            "id": 7,
+            "question": "What ID do I need?",
+            "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+          },
+          {
+            "id": 8,
+            "question": "Is there a dress code?",
+            "answer": "Not published here - please check your ticket or ask on WhatsApp."
+          },
+          {
+            "id": 9,
+            "question": "How do I contact CLAW?",
+            "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+          }
+        ],
+        "archiveFlyers": [],
+        "gallery": [
+          {
+            "src": "/claw-hiriketiya/images/hero-pavilion.webp",
+            "caption": "ARCHIVED - DJ SHEY X ZE SILVA",
+            "alt": "DJ SHEY x ZE SILVA archived flyer"
+          },
+          {
+            "src": "/claw-hiriketiya/images/dj-shey.webp",
+            "caption": "DJ SHEY",
+            "alt": "DJ SHEY flyer"
+          },
+          {
+            "src": "/claw-hiriketiya/images/ze-silva.webp",
+            "caption": "ZE SILVA",
+            "alt": "ZE SILVA flyer"
+          }
+        ],
+        "status": "upcoming",
+        "archived": false,
+        "isLive": false,
+        "campaign": "claw_2027_01_01",
+        "createdAt": "2027-01-01T04:06:49.784Z",
+        "updatedAt": "2027-01-01T04:06:49.784Z"
+      },
+      "upcoming": [
+        {
+          "id": 1,
+          "slug": "2027-01-01",
+          "path": "/events/2027-01-01",
+          "headline": "DJ SHEY x ZE SILVA",
+          "announcement": "First night of the year.",
+          "startsAt": "2027-01-01T15:30:00.000Z",
+          "endsAt": "2027-01-02T00:30:00.000Z",
+          "date": "2027-01-01",
+          "doorsTime": "21:00",
+          "endTime": "06:00",
+          "doorsLabel": "9PM",
+          "endLabel": "6AM",
+          "day": "01",
+          "month": "January",
+          "year": "2027",
+          "monthShort": "Jan",
+          "weekday": "Friday",
+          "dateKey": "2027-01-01",
+          "shortDate": "01 Jan 2027",
+          "longDate": "01 January 2027",
+          "heroImage": "/claw-hiriketiya/images/hero-pavilion.webp",
+          "ticketUrl": "https://mytickets.lk/events/claw-nightclub-hiriketiya",
+          "ticketNote": "Prices and availability are shown on MyTickets.lk",
+          "ticketStatus": "on_sale",
+          "ticketsOnSale": true,
+          "doorNote": "Physical NIC or passport required.",
+          "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+          "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+          "entryRules": [
+            "Live MyTickets QR only - no screenshots or forwarded QR.",
+            "Physical NIC or passport required.",
+            "Tickets are non-refundable, entry only.",
+            "Under 5 prohibited.",
+            "Ages 5 to 17 dining hours only with a guardian.",
+            "Nightclub age rules apply.",
+            "Sound and strobe lighting advisory.",
+            "Please check your ticket or WhatsApp to confirm."
+          ],
+          "artists": [
+            {
+              "id": 1,
+              "name": "DJ SHEY",
+              "flyer": "/claw-hiriketiya/images/dj-shey.webp",
+              "bio": "",
+              "instagram": "",
+              "setTime": "",
+              "sortOrder": 0
+            },
+            {
+              "id": 2,
+              "name": "ZE SILVA",
+              "flyer": "/claw-hiriketiya/images/ze-silva.webp",
+              "bio": "",
+              "instagram": "",
+              "setTime": "",
+              "sortOrder": 1
+            }
+          ],
+          "faqs": [
+            {
+              "id": 1,
+              "question": "When is it?",
+              "answer": "Friday 01 January 2027, 9PM to 6AM."
+            },
+            {
+              "id": 2,
+              "question": "Where is CLAW?",
+              "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+            },
+            {
+              "id": 3,
+              "question": "How do I get tickets?",
+              "answer": "Book on MyTickets.lk using any Tickets button on this page."
+            },
+            {
+              "id": 4,
+              "question": "What is the price?",
+              "answer": "Prices and availability are shown on MyTickets.lk."
+            },
+            {
+              "id": 5,
+              "question": "What are the set times?",
+              "answer": "Set times TBA. DJ SHEY x ZE SILVA all night, 9PM to 6AM."
+            },
+            {
+              "id": 6,
+              "question": "How do I book a VIP table?",
+              "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+            },
+            {
+              "id": 7,
+              "question": "What ID do I need?",
+              "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+            },
+            {
+              "id": 8,
+              "question": "Is there a dress code?",
+              "answer": "Not published here - please check your ticket or ask on WhatsApp."
+            },
+            {
+              "id": 9,
+              "question": "How do I contact CLAW?",
+              "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+            }
+          ],
+          "archiveFlyers": [],
+          "gallery": [
+            {
+              "src": "/claw-hiriketiya/images/hero-pavilion.webp",
+              "caption": "ARCHIVED - DJ SHEY X ZE SILVA",
+              "alt": "DJ SHEY x ZE SILVA archived flyer"
+            },
+            {
+              "src": "/claw-hiriketiya/images/dj-shey.webp",
+              "caption": "DJ SHEY",
+              "alt": "DJ SHEY flyer"
+            },
+            {
+              "src": "/claw-hiriketiya/images/ze-silva.webp",
+              "caption": "ZE SILVA",
+              "alt": "ZE SILVA flyer"
+            }
+          ],
+          "status": "upcoming",
+          "archived": false,
+          "isLive": false,
+          "campaign": "claw_2027_01_01",
+          "createdAt": "2027-01-01T04:06:49.784Z",
+          "updatedAt": "2027-01-01T04:06:49.784Z"
+        }
+      ],
+      "archive": [
+        {
+          "id": 2,
+          "slug": "2026-12-31-nye",
+          "path": "/events/2026-12-31-nye",
+          "headline": "NYE 2026",
+          "announcement": "Kept on file.",
+          "startsAt": "2026-12-31T15:30:00.000Z",
+          "endsAt": "2027-01-01T00:30:00.000Z",
+          "date": "2026-12-31",
+          "doorsTime": "21:00",
+          "endTime": "06:00",
+          "doorsLabel": "9PM",
+          "endLabel": "6AM",
+          "day": "31",
+          "month": "December",
+          "year": "2026",
+          "monthShort": "Dec",
+          "weekday": "Thursday",
+          "dateKey": "2026-12-31",
+          "shortDate": "31 Dec 2026",
+          "longDate": "31 December 2026",
+          "heroImage": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+          "ticketUrl": "",
+          "ticketNote": "Tickets for this night are closed.",
+          "ticketStatus": "on_sale",
+          "ticketsOnSale": false,
+          "doorNote": "Physical NIC or passport required.",
+          "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+          "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+          "entryRules": [
+            "Live MyTickets QR only - no screenshots or forwarded QR.",
+            "Physical NIC or passport required.",
+            "Tickets are non-refundable, entry only.",
+            "Under 5 prohibited.",
+            "Ages 5 to 17 dining hours only with a guardian.",
+            "Nightclub age rules apply.",
+            "Sound and strobe lighting advisory.",
+            "Please check your ticket or WhatsApp to confirm."
+          ],
+          "artists": [],
+          "faqs": [
+            {
+              "id": 10,
+              "question": "When is it?",
+              "answer": "Thursday 31 December 2026, 9PM to 6AM."
+            },
+            {
+              "id": 11,
+              "question": "Where is CLAW?",
+              "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+            },
+            {
+              "id": 12,
+              "question": "How do I get tickets?",
+              "answer": "Book on MyTickets.lk using any Tickets button on this page."
+            },
+            {
+              "id": 13,
+              "question": "What is the price?",
+              "answer": "Prices and availability are shown on MyTickets.lk."
+            },
+            {
+              "id": 14,
+              "question": "What are the set times?",
+              "answer": "Set times TBA. NYE 2026 all night, 9PM to 6AM."
+            },
+            {
+              "id": 15,
+              "question": "How do I book a VIP table?",
+              "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+            },
+            {
+              "id": 16,
+              "question": "What ID do I need?",
+              "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+            },
+            {
+              "id": 17,
+              "question": "Is there a dress code?",
+              "answer": "Not published here - please check your ticket or ask on WhatsApp."
+            },
+            {
+              "id": 18,
+              "question": "How do I contact CLAW?",
+              "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+            }
+          ],
+          "archiveFlyers": [
+            {
+              "id": 1,
+              "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+              "caption": "ARCHIVED - NYE 2026"
+            }
+          ],
+          "gallery": [
+            {
+              "src": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+              "caption": "ARCHIVED - NYE 2026",
+              "alt": "NYE 2026 archived flyer"
+            },
+            {
+              "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+              "caption": "ARCHIVED - NYE 2026",
+              "alt": "ARCHIVED - NYE 2026 flyer"
+            }
+          ],
+          "status": "archived",
+          "archived": true,
+          "isLive": false,
+          "campaign": "claw_2026_12_31",
+          "createdAt": "2027-01-01T04:06:49.784Z",
+          "updatedAt": "2027-01-01T04:06:49.784Z"
+        }
+      ]
+    },
+    "2026-12-31-nye": {
+      "now": "2027-01-01T08:17:48.078Z",
+      "settings": {
+        "whatsapp_number": "94706633633",
+        "email": "clawhiriketiya@gmail.com",
+        "map_url": "https://www.google.com/maps/search/?api=1&query=CLAW+Hiriketiya",
+        "location_label": "219 Hiriketiya Rd, Dikwella, Sri Lanka",
+        "facebook_followers": "11K"
+      },
+      "event": {
+        "id": 2,
+        "slug": "2026-12-31-nye",
+        "path": "/events/2026-12-31-nye",
+        "headline": "NYE 2026",
+        "announcement": "Kept on file.",
+        "startsAt": "2026-12-31T15:30:00.000Z",
+        "endsAt": "2027-01-01T00:30:00.000Z",
+        "date": "2026-12-31",
+        "doorsTime": "21:00",
+        "endTime": "06:00",
+        "doorsLabel": "9PM",
+        "endLabel": "6AM",
+        "day": "31",
+        "month": "December",
+        "year": "2026",
+        "monthShort": "Dec",
+        "weekday": "Thursday",
+        "dateKey": "2026-12-31",
+        "shortDate": "31 Dec 2026",
+        "longDate": "31 December 2026",
+        "heroImage": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+        "ticketUrl": "",
+        "ticketNote": "Tickets for this night are closed.",
+        "ticketStatus": "on_sale",
+        "ticketsOnSale": false,
+        "doorNote": "Physical NIC or passport required.",
+        "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+        "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+        "entryRules": [
+          "Live MyTickets QR only - no screenshots or forwarded QR.",
+          "Physical NIC or passport required.",
+          "Tickets are non-refundable, entry only.",
+          "Under 5 prohibited.",
+          "Ages 5 to 17 dining hours only with a guardian.",
+          "Nightclub age rules apply.",
+          "Sound and strobe lighting advisory.",
+          "Please check your ticket or WhatsApp to confirm."
+        ],
+        "artists": [],
+        "faqs": [
+          {
+            "id": 10,
+            "question": "When is it?",
+            "answer": "Thursday 31 December 2026, 9PM to 6AM."
+          },
+          {
+            "id": 11,
+            "question": "Where is CLAW?",
+            "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+          },
+          {
+            "id": 12,
+            "question": "How do I get tickets?",
+            "answer": "Book on MyTickets.lk using any Tickets button on this page."
+          },
+          {
+            "id": 13,
+            "question": "What is the price?",
+            "answer": "Prices and availability are shown on MyTickets.lk."
+          },
+          {
+            "id": 14,
+            "question": "What are the set times?",
+            "answer": "Set times TBA. NYE 2026 all night, 9PM to 6AM."
+          },
+          {
+            "id": 15,
+            "question": "How do I book a VIP table?",
+            "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+          },
+          {
+            "id": 16,
+            "question": "What ID do I need?",
+            "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+          },
+          {
+            "id": 17,
+            "question": "Is there a dress code?",
+            "answer": "Not published here - please check your ticket or ask on WhatsApp."
+          },
+          {
+            "id": 18,
+            "question": "How do I contact CLAW?",
+            "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+          }
+        ],
+        "archiveFlyers": [
+          {
+            "id": 1,
+            "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+            "caption": "ARCHIVED - NYE 2026"
+          }
+        ],
+        "gallery": [
+          {
+            "src": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+            "caption": "ARCHIVED - NYE 2026",
+            "alt": "NYE 2026 archived flyer"
+          },
+          {
+            "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+            "caption": "ARCHIVED - NYE 2026",
+            "alt": "ARCHIVED - NYE 2026 flyer"
+          }
+        ],
+        "status": "archived",
+        "archived": true,
+        "isLive": false,
+        "campaign": "claw_2026_12_31",
+        "createdAt": "2027-01-01T04:06:49.784Z",
+        "updatedAt": "2027-01-01T04:06:49.784Z"
+      },
+      "upcoming": [
+        {
+          "id": 1,
+          "slug": "2027-01-01",
+          "path": "/events/2027-01-01",
+          "headline": "DJ SHEY x ZE SILVA",
+          "announcement": "First night of the year.",
+          "startsAt": "2027-01-01T15:30:00.000Z",
+          "endsAt": "2027-01-02T00:30:00.000Z",
+          "date": "2027-01-01",
+          "doorsTime": "21:00",
+          "endTime": "06:00",
+          "doorsLabel": "9PM",
+          "endLabel": "6AM",
+          "day": "01",
+          "month": "January",
+          "year": "2027",
+          "monthShort": "Jan",
+          "weekday": "Friday",
+          "dateKey": "2027-01-01",
+          "shortDate": "01 Jan 2027",
+          "longDate": "01 January 2027",
+          "heroImage": "/claw-hiriketiya/images/hero-pavilion.webp",
+          "ticketUrl": "https://mytickets.lk/events/claw-nightclub-hiriketiya",
+          "ticketNote": "Prices and availability are shown on MyTickets.lk",
+          "ticketStatus": "on_sale",
+          "ticketsOnSale": true,
+          "doorNote": "Physical NIC or passport required.",
+          "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+          "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+          "entryRules": [
+            "Live MyTickets QR only - no screenshots or forwarded QR.",
+            "Physical NIC or passport required.",
+            "Tickets are non-refundable, entry only.",
+            "Under 5 prohibited.",
+            "Ages 5 to 17 dining hours only with a guardian.",
+            "Nightclub age rules apply.",
+            "Sound and strobe lighting advisory.",
+            "Please check your ticket or WhatsApp to confirm."
+          ],
+          "artists": [
+            {
+              "id": 1,
+              "name": "DJ SHEY",
+              "flyer": "/claw-hiriketiya/images/dj-shey.webp",
+              "bio": "",
+              "instagram": "",
+              "setTime": "",
+              "sortOrder": 0
+            },
+            {
+              "id": 2,
+              "name": "ZE SILVA",
+              "flyer": "/claw-hiriketiya/images/ze-silva.webp",
+              "bio": "",
+              "instagram": "",
+              "setTime": "",
+              "sortOrder": 1
+            }
+          ],
+          "faqs": [
+            {
+              "id": 1,
+              "question": "When is it?",
+              "answer": "Friday 01 January 2027, 9PM to 6AM."
+            },
+            {
+              "id": 2,
+              "question": "Where is CLAW?",
+              "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+            },
+            {
+              "id": 3,
+              "question": "How do I get tickets?",
+              "answer": "Book on MyTickets.lk using any Tickets button on this page."
+            },
+            {
+              "id": 4,
+              "question": "What is the price?",
+              "answer": "Prices and availability are shown on MyTickets.lk."
+            },
+            {
+              "id": 5,
+              "question": "What are the set times?",
+              "answer": "Set times TBA. DJ SHEY x ZE SILVA all night, 9PM to 6AM."
+            },
+            {
+              "id": 6,
+              "question": "How do I book a VIP table?",
+              "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+            },
+            {
+              "id": 7,
+              "question": "What ID do I need?",
+              "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+            },
+            {
+              "id": 8,
+              "question": "Is there a dress code?",
+              "answer": "Not published here - please check your ticket or ask on WhatsApp."
+            },
+            {
+              "id": 9,
+              "question": "How do I contact CLAW?",
+              "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+            }
+          ],
+          "archiveFlyers": [],
+          "gallery": [
+            {
+              "src": "/claw-hiriketiya/images/hero-pavilion.webp",
+              "caption": "ARCHIVED - DJ SHEY X ZE SILVA",
+              "alt": "DJ SHEY x ZE SILVA archived flyer"
+            },
+            {
+              "src": "/claw-hiriketiya/images/dj-shey.webp",
+              "caption": "DJ SHEY",
+              "alt": "DJ SHEY flyer"
+            },
+            {
+              "src": "/claw-hiriketiya/images/ze-silva.webp",
+              "caption": "ZE SILVA",
+              "alt": "ZE SILVA flyer"
+            }
+          ],
+          "status": "upcoming",
+          "archived": false,
+          "isLive": false,
+          "campaign": "claw_2027_01_01",
+          "createdAt": "2027-01-01T04:06:49.784Z",
+          "updatedAt": "2027-01-01T04:06:49.784Z"
+        }
+      ],
+      "archive": [
+        {
+          "id": 2,
+          "slug": "2026-12-31-nye",
+          "path": "/events/2026-12-31-nye",
+          "headline": "NYE 2026",
+          "announcement": "Kept on file.",
+          "startsAt": "2026-12-31T15:30:00.000Z",
+          "endsAt": "2027-01-01T00:30:00.000Z",
+          "date": "2026-12-31",
+          "doorsTime": "21:00",
+          "endTime": "06:00",
+          "doorsLabel": "9PM",
+          "endLabel": "6AM",
+          "day": "31",
+          "month": "December",
+          "year": "2026",
+          "monthShort": "Dec",
+          "weekday": "Thursday",
+          "dateKey": "2026-12-31",
+          "shortDate": "31 Dec 2026",
+          "longDate": "31 December 2026",
+          "heroImage": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+          "ticketUrl": "",
+          "ticketNote": "Tickets for this night are closed.",
+          "ticketStatus": "on_sale",
+          "ticketsOnSale": false,
+          "doorNote": "Physical NIC or passport required.",
+          "idRule": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.",
+          "ageRule": "Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.",
+          "entryRules": [
+            "Live MyTickets QR only - no screenshots or forwarded QR.",
+            "Physical NIC or passport required.",
+            "Tickets are non-refundable, entry only.",
+            "Under 5 prohibited.",
+            "Ages 5 to 17 dining hours only with a guardian.",
+            "Nightclub age rules apply.",
+            "Sound and strobe lighting advisory.",
+            "Please check your ticket or WhatsApp to confirm."
+          ],
+          "artists": [],
+          "faqs": [
+            {
+              "id": 10,
+              "question": "When is it?",
+              "answer": "Thursday 31 December 2026, 9PM to 6AM."
+            },
+            {
+              "id": 11,
+              "question": "Where is CLAW?",
+              "answer": "Hiriketiya, Sri Lanka. Message us on WhatsApp to confirm the entrance."
+            },
+            {
+              "id": 12,
+              "question": "How do I get tickets?",
+              "answer": "Book on MyTickets.lk using any Tickets button on this page."
+            },
+            {
+              "id": 13,
+              "question": "What is the price?",
+              "answer": "Prices and availability are shown on MyTickets.lk."
+            },
+            {
+              "id": 14,
+              "question": "What are the set times?",
+              "answer": "Set times TBA. NYE 2026 all night, 9PM to 6AM."
+            },
+            {
+              "id": 15,
+              "question": "How do I book a VIP table?",
+              "answer": "Use the VIP section above or WhatsApp +94 70 663 3633."
+            },
+            {
+              "id": 16,
+              "question": "What ID do I need?",
+              "answer": "Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted."
+            },
+            {
+              "id": 17,
+              "question": "Is there a dress code?",
+              "answer": "Not published here - please check your ticket or ask on WhatsApp."
+            },
+            {
+              "id": 18,
+              "question": "How do I contact CLAW?",
+              "answer": "WhatsApp +94 70 663 3633 or clawhiriketiya@gmail.com."
+            }
+          ],
+          "archiveFlyers": [
+            {
+              "id": 1,
+              "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+              "caption": "ARCHIVED - NYE 2026"
+            }
+          ],
+          "gallery": [
+            {
+              "src": "/claw-hiriketiya/images/archive-nye-pavilion.webp",
+              "caption": "ARCHIVED - NYE 2026",
+              "alt": "NYE 2026 archived flyer"
+            },
+            {
+              "src": "/claw-hiriketiya/images/archive-nye-portrait.webp",
+              "caption": "ARCHIVED - NYE 2026",
+              "alt": "ARCHIVED - NYE 2026 flyer"
+            }
+          ],
+          "status": "archived",
+          "archived": true,
+          "isLive": false,
+          "campaign": "claw_2026_12_31",
+          "createdAt": "2027-01-01T04:06:49.784Z",
+          "updatedAt": "2027-01-01T04:06:49.784Z"
+        }
+      ]
+    }
+  }
+}
