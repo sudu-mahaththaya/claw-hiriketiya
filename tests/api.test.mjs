@@ -201,3 +201,72 @@ test('login endpoint rejects non-json content type', async () => {
   });
   assert.equal(res.status, 415);
 });
+
+test('invalid route id returns 400', async () => {
+  const res = await fetch(url('/api/staff/media/not-a-number'), { method: 'DELETE', headers: { cookie } });
+  assert.equal(res.status, 400);
+});
+
+test('cross-origin write is blocked', async () => {
+  const res = await fetch(url('/api/reservations'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+    body: JSON.stringify({ name: 'Test Guest', date: '2027-01-01' }),
+  });
+  assert.equal(res.status, 403);
+});
+
+test('reservation with invalid date is rejected', async () => {
+  const res = await fetch(url('/api/reservations'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Test Guest', date: '2027-13-40' }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test('site content requires auth', async () => {
+  const res = await fetch(url('/api/staff/site-content'));
+  assert.equal(res.status, 401);
+});
+
+test('site content reads with auth', async () => {
+  const res = await fetch(url('/api/staff/site-content'), { headers: { cookie } });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(body.content && body.content.experience);
+});
+
+test('site content rejects unsafe href', async () => {
+  const res = await fetch(url('/api/staff/site-content'), {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ experience: { cards: [{ title: 'X', text: 'Y', href: 'javascript:alert(1)' }] } }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test('site content saves nested content', async () => {
+  const res = await fetch(url('/api/staff/site-content'), {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ experience: { eyebrow: '02 — Test', heading: 'Hello.\nWorld.', lead: 'Lead text here.', cards: [{ title: 'Card One', text: 'Card text.', href: '#reserve' }] } }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.content.experience.eyebrow, '02 — Test');
+  assert.equal(body.content.experience.cards[0].href, '#reserve');
+});
+
+test('activity endpoint works with auth', async () => {
+  const res = await fetch(url('/api/staff/activity'), { headers: { cookie } });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(Array.isArray(body.activity));
+});
+
+test('csv export content type is csv', async () => {
+  const res = await fetch(url('/api/staff/reservations/export.csv'), { headers: { cookie } });
+  assert.equal(res.status, 200);
+  assert.ok(String(res.headers.get('content-type') || '').includes('text/csv'));
+});

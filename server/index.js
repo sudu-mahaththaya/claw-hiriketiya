@@ -142,7 +142,38 @@ function getSiteContent() {
 
 
 function readSiteContentInput(body) {
-  const input = body && typeof body === 'object' ? body : {};
+  const raw = body && typeof body === 'object' ? body : {};
+  const input = { ...raw };
+  // Accept the nested content shape used by the staff editor as well as flat keys.
+  if (raw.experience && typeof raw.experience === 'object') {
+    const e = raw.experience;
+    if (e.eyebrow !== undefined) { input.experienceEyebrow = e.eyebrow; input.eyebrow = e.eyebrow; }
+    if (e.heading !== undefined) { input.experienceHeading = e.heading; input.heading = e.heading; }
+    if (e.lead !== undefined) { input.experienceLead = e.lead; input.lead = e.lead; }
+    if (e.cards !== undefined) { input.experienceCards = e.cards; input.cards = e.cards; }
+  }
+  if (raw.tickets && typeof raw.tickets === 'object') {
+    const t = raw.tickets;
+    if (t.eyebrow !== undefined) input.ticketsEyebrow = t.eyebrow;
+    if (t.heading !== undefined) input.ticketsHeading = t.heading;
+    if (t.lead !== undefined) input.ticketsLead = t.lead;
+    if (t.phaseOneTitle !== undefined) input.phaseOneTitle = t.phaseOneTitle;
+    if (t.phaseOneText !== undefined) input.phaseOneText = t.phaseOneText;
+    if (t.phaseTwoTitle !== undefined) input.phaseTwoTitle = t.phaseTwoTitle;
+    if (t.phaseTwoText !== undefined) input.phaseTwoText = t.phaseTwoText;
+    if (t.vipEyebrow !== undefined) input.vipEyebrow = t.vipEyebrow;
+    if (t.vipHeading !== undefined) input.vipHeading = t.vipHeading;
+    if (t.vipTiers !== undefined) input.vipTiers = t.vipTiers;
+    if (t.vipNote !== undefined) input.vipNote = t.vipNote;
+  }
+  if (raw.visit && typeof raw.visit === 'object') {
+    const v = raw.visit;
+    if (v.eyebrow !== undefined) input.visitEyebrow = v.eyebrow;
+    if (v.heading !== undefined) input.visitHeading = v.heading;
+    if (v.lead !== undefined) input.visitLead = v.lead;
+    if (v.hoursText !== undefined) { input.visitHoursText = v.hoursText; input.hoursText = v.hoursText; }
+  }
+  if (raw.faq !== undefined) input.faq = raw.faq;
   const pick = (key, fallback) => (input[key] !== undefined ? input[key] : fallback);
   const current = getSiteContent();
 
@@ -156,7 +187,7 @@ function readSiteContentInput(body) {
       title: text(value?.title ?? base.title ?? '', { label: `${label} title`, max: 90, required: true }),
       text: text(value?.text ?? base.text ?? '', { label: `${label} text`, max: 500, multiline: true, required: true }),
       cta: text(value?.cta ?? base.cta ?? '', { label: `${label} button`, max: 40 }),
-      href: text(value?.href ?? base.href ?? '', { label: `${label} link`, max: 300 }),
+      href: safeHref(value?.href ?? base.href ?? '', `${label} link`, { max: 300 }),
     };
   };
 
@@ -226,6 +257,15 @@ function pickImage(value, label, fallback = '') {
 }
 const distDir = path.join(rootDir, 'dist');
 const app = express();
+
+/* Reject non-numeric or non-positive route ids before they reach a handler. */
+app.param('id', (req, res, next, value) => {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n <= 0) {
+    return res.status(400).json({ error: 'That id is not valid.' });
+  }
+  next();
+});
 const PORT = Number(process.env.PORT || 8787);
 const COOKIE_NAME = 'claw_staff';
 const SESSION_DAYS = 7;
@@ -278,6 +318,25 @@ function createRateLimiter({ windowMs, max, keyPrefix = '' }) {
 const apiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 300 });
 app.use('/api', apiLimiter);
 
+/* Block cross-origin browser writes to the API (defense in depth on top of SameSite cookies). */
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const host = String(req.headers.host || '');
+    const origin = String(req.headers.origin || '');
+    const referer = String(req.headers.referer || '');
+    let sourceHost = '';
+    if (origin) {
+      try { sourceHost = new URL(origin).host; } catch { sourceHost = ''; }
+    } else if (referer) {
+      try { sourceHost = new URL(referer).host; } catch { sourceHost = ''; }
+    }
+    if (sourceHost && host && sourceHost !== host) {
+      return res.status(403).json({ error: 'Cross-origin request blocked.' });
+    }
+  }
+  next();
+});
+
 /* Block cross-site form posts to the JSON API. */
 app.use('/api', (req, res, next) => {
   if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
@@ -298,6 +357,12 @@ app.use('/api', (req, res, next) => {
 
 app.use('/api/staff', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+const staffWriteLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120, keyPrefix: 'staffwrite:' });
+app.use('/api/staff', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return staffWriteLimiter(req, res, next);
   next();
 });
 
@@ -346,6 +411,29 @@ function optionalUrl(value, label, { max = 600 } = {}) {
     throw new HttpError(`${label} must start with https://.`);
   }
   return url.toString();
+}
+
+function safeHref(value, label, { max = 300 } = {}) {
+  const cleaned = text(value, { label, max });
+  if (!cleaned) return '';
+  if (cleaned.startsWith('#') || cleaned.startsWith('/')) {
+    if (cleaned.startsWith('//')) throw new HttpError(`${label} must be a safe link.`);
+    return cleaned;
+  }
+  let url;
+  try {
+    url = new URL(cleaned);
+  } catch {
+    throw new HttpError(`${label} must be a safe link.`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new HttpError(`${label} must start with https:// or be a page link.`);
+  }
+  return url.toString();
+}
+
+function validDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) && !Number.isNaN(new Date(String(value) + 'T00:00:00Z').getTime()) && new Date(String(value) + 'T00:00:00Z').toISOString().slice(0, 10) === String(value);
 }
 
 function cleanStringList(value, { label, maxItems = 30, maxLength = 300 } = {}) {
@@ -1550,6 +1638,7 @@ app.post('/api/reservations', (req, res) => {
   const date = text(body.date, { label: 'Date', max: 10, required: true });
   const dateParts = date.split('-');
   if (dateParts.length !== 3 || dateParts[0].length !== 4 || dateParts[1].length !== 2 || dateParts[2].length !== 2) throw new HttpError('Choose a valid date.');
+  if (!validDate(date)) throw new HttpError('Choose a valid date.');
   const time = text(body.time, { label: 'Arrival time', max: 24 });
   const guests = text(body.guests, { label: 'Guests', max: 40 });
   const area = text(body.area, { label: 'Area', max: 40 });
