@@ -1,0 +1,1149 @@
+import express from 'express';
+import multer from 'multer';
+import sharp from 'sharp';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  openDatabase,
+  verifyPassword,
+  hashPassword,
+  DEFAULT_SETTINGS,
+  ENTRY_RULES_SEED,
+  buildDefaultFaqs,
+} from './db.js';
+import {
+  dateKey,
+  dateParts,
+  eventTimesFromLocal,
+  formatColomboTime,
+  slugify,
+  timeKey,
+} from './time.js';
+
+const { db, dataDir, uploadsDir, rootDir } = await openDatabase();
+const distDir = path.join(rootDir, 'dist');
+const app = express();
+const PORT = Number(process.env.PORT || 8787);
+const COOKIE_NAME = 'claw_staff';
+const SESSION_DAYS = 7;
+const TICKET_STATUSES = new Set(['on_sale', 'sold_out', 'doors_only']);
+const TRACK_TYPES = new Set(['ticket_click', 'whatsapp_click', 'map_click', 'vip_click', 'calendar_click']);
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '1mb' }));
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+class HttpError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const nowIso = () => new Date().toISOString();
+const parseJsonArray = (value) => {
+  try {
+    const parsed = JSON.parse(value || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+function text(value, { label = 'Field', max = 300, required = false, multiline = false } = {}) {
+  if (value === undefined || value === null) value = '';
+  if (typeof value !== 'string') throw new HttpError(`${label} must be text.`);
+  const cleaned = (multiline ? value.replace(/\r\n/g, '\n').trim() : value.replace(/\s+/g, ' ').trim());
+  if (required && !cleaned) throw new HttpError(`${label} is required.`);
+  if (cleaned.length > max) throw new HttpError(`${label} is too long (maximum ${max} characters).`);
+  return cleaned;
+}
+
+function optionalUrl(value, label, { max = 600 } = {}) {
+  const cleaned = text(value, { label, max });
+  if (!cleaned) return '';
+  let url;
+  try {
+    url = new URL(cleaned);
+  } catch {
+    throw new HttpError(`${label} must be a full web address starting with https://.`);
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new HttpError(`${label} must start with https://.`);
+  }
+  return url.toString();
+}
+
+function cleanStringList(value, { label, maxItems = 30, maxLength = 300 } = {}) {
+  if (!Array.isArray(value)) throw new HttpError(`${label} must be a list.`);
+  if (value.length > maxItems) throw new HttpError(`${label} can have at most ${maxItems} items.`);
+  const items = [];
+  for (const raw of value) {
+    if (typeof raw !== 'string') throw new HttpError(`${label} must contain text only.`);
+    const cleaned = raw.replace(/\s+/g, ' ').trim();
+    if (!cleaned) continue;
+    if (cleaned.length > maxLength) throw new HttpError(`${label} items must be ${maxLength} characters or fewer.`);
+    items.push(cleaned);
+  }
+  return items;
+}
+
+function getSettings() {
+  const rows = db.prepare('SELECT key, value FROM settings').all();
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const row of rows) {
+    if (row.key in settings) settings[row.key] = row.value;
+  }
+  return settings;
+}
+
+function mediaToJson(row) {
+  return {
+    id: Number(row.id),
+    filename: row.filename,
+    originalName: row.original_name,
+    mime: row.mime,
+    width: Number(row.width),
+    height: Number(row.height),
+    bytes: Number(row.bytes),
+    storage: row.storage,
+    builtIn: row.storage === 'seed',
+    url: row.storage === 'seed' ? `/images/${row.filename}` : `/uploads/${row.filename}`,
+    createdAt: row.created_at,
+  };
+}
+
+function listMedia() {
+  return db
+    .prepare("SELECT * FROM media ORDER BY CASE storage WHEN 'seed' THEN 1 ELSE 0 END, id DESC")
+    .all()
+    .map(mediaToJson);
+}
+
+function findMediaBySrc(src) {
+  if (!src || typeof src !== 'string') return null;
+  const match = /^\/(images|uploads)\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(src);
+  if (!match) return null;
+  return (
+    db
+      .prepare('SELECT * FROM media WHERE filename = ? AND storage = ?')
+      .get(match[2], match[1] === 'images' ? 'seed' : 'upload') || null
+  );
+}
+
+function mediaSrc(value, label) {
+  const cleaned = text(value, { label, max: 300 });
+  if (!cleaned) return '';
+  const row = findMediaBySrc(cleaned);
+  if (!row) throw new HttpError(`${label} must be chosen from the media library.`);
+  return cleaned;
+}
+
+/* ------------------------------------------------------------------ */
+/* Serializers                                                         */
+/* ------------------------------------------------------------------ */
+
+function getLineup(eventId) {
+  return db
+    .prepare(
+      `SELECT a.id, a.name, a.flyer, a.bio, a.instagram, ea.set_time, ea.sort_order
+       FROM event_artists ea
+       JOIN artists a ON a.id = ea.artist_id
+       WHERE ea.event_id = ?
+       ORDER BY ea.sort_order ASC, ea.artist_id ASC`,
+    )
+    .all(eventId)
+    .map((row) => ({
+      id: Number(row.id),
+      name: row.name,
+      flyer: row.flyer,
+      bio: row.bio,
+      instagram: row.instagram,
+      setTime: row.set_time,
+      sortOrder: Number(row.sort_order),
+    }));
+}
+
+function getFaqs(eventId) {
+  return db
+    .prepare('SELECT id, question, answer FROM event_faqs WHERE event_id = ? ORDER BY sort_order ASC, id ASC')
+    .all(eventId)
+    .map((row) => ({ id: Number(row.id), question: row.question, answer: row.answer }));
+}
+
+function getArchiveFlyers(eventId) {
+  return db
+    .prepare('SELECT id, src, caption FROM archive_flyers WHERE event_id = ? ORDER BY sort_order ASC, id ASC')
+    .all(eventId)
+    .map((row) => ({ id: Number(row.id), src: row.src, caption: row.caption }));
+}
+
+function serializeEvent(row, nowMs = Date.now()) {
+  const startsMs = new Date(row.starts_at).getTime();
+  const endsMs = new Date(row.ends_at).getTime();
+  const status = nowMs >= endsMs ? 'archived' : nowMs >= startsMs ? 'live' : 'upcoming';
+  const dates = dateParts(row.starts_at);
+  const artists = getLineup(row.id);
+  const archiveFlyers = getArchiveFlyers(row.id);
+  const gallery = [];
+  const seen = new Set();
+  const addGallery = (src, caption, alt) => {
+    if (!src || seen.has(src)) return;
+    seen.add(src);
+    gallery.push({ src, caption: caption || '', alt: alt || caption || 'CLAW Hiriketiya artwork' });
+  };
+  if (row.hero_image) {
+    addGallery(row.hero_image, `ARCHIVED - ${row.headline.toUpperCase()}`, `${row.headline} archived flyer`);
+  }
+  archiveFlyers.forEach((flyer) => addGallery(flyer.src, flyer.caption, `${flyer.caption || row.headline} flyer`));
+  artists.forEach((artist) => {
+    if (artist.flyer) addGallery(artist.flyer, artist.name.toUpperCase(), `${artist.name} flyer`);
+  });
+
+  return {
+    id: Number(row.id),
+    slug: row.slug,
+    path: `/events/${row.slug}`,
+    headline: row.headline,
+    announcement: row.announcement,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    date: dates.dateKey,
+    doorsTime: timeKey(row.starts_at),
+    endTime: timeKey(row.ends_at),
+    doorsLabel: formatColomboTime(row.starts_at),
+    endLabel: formatColomboTime(row.ends_at),
+    ...dates,
+    heroImage: row.hero_image,
+    ticketUrl: row.ticket_url,
+    ticketNote: row.ticket_note,
+    ticketStatus: row.ticket_status,
+    ticketsOnSale: status !== 'archived' && row.ticket_status === 'on_sale' && Boolean(row.ticket_url),
+    doorNote: row.door_note,
+    idRule: row.id_rule,
+    ageRule: row.age_rule,
+    entryRules: parseJsonArray(row.entry_rules),
+    artists,
+    faqs: getFaqs(row.id),
+    archiveFlyers,
+    gallery,
+    status,
+    archived: status === 'archived',
+    isLive: status === 'live',
+    campaign: `claw_${dates.dateKey.replace(/-/g, '_')}`,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function listEvents(nowMs = Date.now()) {
+  const rows = db.prepare('SELECT * FROM events').all();
+  const events = rows.map((row) => serializeEvent(row, nowMs));
+  const upcoming = events
+    .filter((event) => event.status !== 'archived')
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  const archive = events
+    .filter((event) => event.status === 'archived')
+    .sort((a, b) => new Date(b.endsAt).getTime() - new Date(a.endsAt).getTime());
+  return { upcoming, archive };
+}
+
+function serializeArtist(row) {
+  const eventCount = db.prepare('SELECT COUNT(*) AS n FROM event_artists WHERE artist_id = ?').get(row.id).n;
+  return {
+    id: Number(row.id),
+    name: row.name,
+    flyer: row.flyer,
+    bio: row.bio,
+    instagram: row.instagram,
+    eventCount: Number(eventCount),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function fallbackFaqs(startsAt, endsAt, headline) {
+  return buildDefaultFaqs(startsAt, endsAt, headline);
+}
+
+/* ------------------------------------------------------------------ */
+/* Staff authentication                                                */
+/* ------------------------------------------------------------------ */
+
+function parseCookies(req) {
+  const header = req.headers.cookie || '';
+  const out = {};
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=');
+    if (index === -1) continue;
+    const key = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(value);
+      } catch {
+        out[key] = value;
+      }
+    }
+  }
+  return out;
+}
+
+const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+
+function currentUser(req) {
+  const token = parseCookies(req)[COOKIE_NAME];
+  if (!token) return null;
+  const session = db
+    .prepare(
+      `SELECT s.token_hash, s.expires_at, u.id, u.username
+       FROM sessions s JOIN staff_users u ON u.id = s.user_id
+       WHERE s.token_hash = ?`,
+    )
+    .get(sha256(token));
+  if (!session) return null;
+  if (new Date(session.expires_at).getTime() <= Date.now()) {
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(session.token_hash);
+    return null;
+  }
+  return { id: Number(session.id), username: session.username, tokenHash: session.token_hash };
+}
+
+function requireStaff(req, res, next) {
+  const user = currentUser(req);
+  if (!user) return res.status(401).json({ error: 'Please sign in to continue.' });
+  req.staff = user;
+  next();
+}
+
+const loginFailures = new Map();
+function checkLoginLimit(ip) {
+  const now = Date.now();
+  const entry = loginFailures.get(ip);
+  if (!entry || entry.resetAt <= now) return;
+  if (entry.count >= 8) throw new HttpError('Too many attempts. Please wait 15 minutes and try again.', 429);
+}
+function noteLoginFailure(ip) {
+  const now = Date.now();
+  const entry = loginFailures.get(ip);
+  if (!entry || entry.resetAt <= now) loginFailures.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+  else entry.count += 1;
+  if (loginFailures.size > 2000) {
+    for (const [key, value] of loginFailures) if (value.resetAt <= now) loginFailures.delete(key);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Public API                                                          */
+/* ------------------------------------------------------------------ */
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, time: nowIso() });
+});
+
+app.get('/api/public/home', (req, res) => {
+  const nowMs = Date.now();
+  const { upcoming, archive } = listEvents(nowMs);
+  const primary = upcoming[0] || archive[0] || null;
+  const mode = upcoming.length ? 'active' : archive.length ? 'archive' : 'empty';
+  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), primary, upcoming, archive, mode });
+});
+
+app.get('/api/public/events', (req, res) => {
+  const nowMs = Date.now();
+  const { upcoming, archive } = listEvents(nowMs);
+  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), upcoming, archive });
+});
+
+app.get('/api/public/events/:slug', (req, res) => {
+  const nowMs = Date.now();
+  const row = db.prepare('SELECT * FROM events WHERE slug = ?').get(req.params.slug);
+  if (!row) return res.status(404).json({ error: 'That night was not found.' });
+  const { upcoming, archive } = listEvents(nowMs);
+  res.json({
+    now: new Date(nowMs).toISOString(),
+    settings: getSettings(),
+    event: serializeEvent(row, nowMs),
+    upcoming,
+    archive,
+  });
+});
+
+app.post('/api/track', (req, res) => {
+  const body = req.body || {};
+  const type = String(body.type || '');
+  if (!TRACK_TYPES.has(type)) return res.status(204).end();
+  const placement = String(body.placement || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60) || 'unknown';
+  const pathValue = String(body.path || '/').slice(0, 180);
+  const rawEventId = Number(body.eventId);
+  const eventRow = Number.isInteger(rawEventId) ? db.prepare('SELECT id FROM events WHERE id = ?').get(rawEventId) : null;
+  const ua = String(req.headers['user-agent'] || '');
+  const device = /Mobi|Android|iPhone|iPod|Windows Phone/i.test(ua) ? 'mobile' : 'desktop';
+  db.prepare(
+    'INSERT INTO analytics_events (type, placement, event_id, path, device, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(type, placement, eventRow ? Number(eventRow.id) : null, pathValue, device, nowIso());
+  res.status(204).end();
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — auth                                                    */
+/* ------------------------------------------------------------------ */
+
+app.post('/api/staff/login', (req, res) => {
+  const ip = req.ip || 'unknown';
+  checkLoginLimit(ip);
+  const username = text(req.body?.username, { label: 'Username', max: 80, required: true });
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!password) throw new HttpError('Password is required.');
+  const user = db.prepare('SELECT * FROM staff_users WHERE username = ?').get(username);
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    noteLoginFailure(ip);
+    throw new HttpError('The username or password is not correct.', 401);
+  }
+  loginFailures.delete(ip);
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400 * 1000).toISOString();
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(nowIso());
+  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').run(
+    sha256(token),
+    user.id,
+    expiresAt,
+    nowIso(),
+  );
+  const secure = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure,
+    path: '/',
+    maxAge: SESSION_DAYS * 86400 * 1000,
+  });
+  res.json({ user: { id: Number(user.id), username: user.username } });
+});
+
+app.post('/api/staff/logout', (req, res) => {
+  const token = parseCookies(req)[COOKIE_NAME];
+  if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
+  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.status(204).end();
+});
+
+app.get('/api/staff/me', requireStaff, (req, res) => {
+  res.json({ user: { id: req.staff.id, username: req.staff.username } });
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — overview                                                */
+/* ------------------------------------------------------------------ */
+
+app.get('/api/staff/overview', requireStaff, (req, res) => {
+  const nowMs = Date.now();
+  const { upcoming, archive } = listEvents(nowMs);
+  const artists = db
+    .prepare('SELECT * FROM artists ORDER BY name COLLATE NOCASE ASC')
+    .all()
+    .map(serializeArtist);
+  res.json({
+    now: new Date(nowMs).toISOString(),
+    settings: getSettings(),
+    events: [...upcoming, ...archive],
+    upcomingCount: upcoming.length,
+    archiveCount: archive.length,
+    artists,
+    media: listMedia(),
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — events                                                  */
+/* ------------------------------------------------------------------ */
+
+function eventBaseFromRow(row) {
+  return {
+    headline: row.headline,
+    announcement: row.announcement,
+    date: dateKey(row.starts_at),
+    doors: timeKey(row.starts_at),
+    end: timeKey(row.ends_at),
+    heroImage: row.hero_image,
+    ticketUrl: row.ticket_url,
+    ticketNote: row.ticket_note,
+    ticketStatus: row.ticket_status,
+    doorNote: row.door_note,
+    idRule: row.id_rule,
+    ageRule: row.age_rule,
+    entryRules: parseJsonArray(row.entry_rules),
+  };
+}
+
+function readEventInput(body, base) {
+  const input = body && typeof body === 'object' ? body : {};
+  const pick = (key, fallback) => (input[key] !== undefined ? input[key] : fallback);
+  const headline = text(pick('headline', base.headline), { label: 'Headline', max: 90, required: true });
+  const announcement = text(pick('announcement', base.announcement), { label: 'Announcement line', max: 240 });
+  const date = text(pick('date', base.date), { label: 'Date', max: 10, required: true });
+  const doors = text(pick('doors', base.doors), { label: 'Doors time', max: 5, required: true });
+  const end = text(pick('end', base.end), { label: 'End time', max: 5, required: true });
+  const times = eventTimesFromLocal(date, doors, end);
+  const heroImage = mediaSrc(pick('heroImage', base.heroImage), 'Flyer image');
+  const ticketUrl = optionalUrl(pick('ticketUrl', base.ticketUrl), 'Ticket link');
+  const ticketNote = text(pick('ticketNote', base.ticketNote), { label: 'Ticket note', max: 240 });
+  const ticketStatusRaw = pick('ticketStatus', base.ticketStatus);
+  const ticketStatus = TICKET_STATUSES.has(ticketStatusRaw) ? ticketStatusRaw : 'on_sale';
+  const doorNote = text(pick('doorNote', base.doorNote), { label: 'Door note', max: 300 });
+  const idRule = text(pick('idRule', base.idRule), { label: 'ID rules', max: 500 });
+  const ageRule = text(pick('ageRule', base.ageRule), { label: 'Age rules', max: 600 });
+  const entryRulesRaw = pick('entryRules', base.entryRules);
+  const entryRules = cleanStringList(entryRulesRaw, { label: 'Entry rules', maxItems: 30, maxLength: 320 });
+  return {
+    headline,
+    announcement,
+    startsAt: times.startsAt,
+    endsAt: times.endsAt,
+    heroImage,
+    ticketUrl,
+    ticketNote,
+    ticketStatus,
+    doorNote,
+    idRule,
+    ageRule,
+    entryRules,
+  };
+}
+
+function uniqueSlug(base) {
+  const root = slugify(base) || 'night';
+  let candidate = root;
+  let n = 2;
+  while (db.prepare('SELECT 1 FROM events WHERE slug = ?').get(candidate)) {
+    candidate = `${root}-${n++}`;
+  }
+  return candidate;
+}
+
+app.post('/api/staff/events', requireStaff, (req, res) => {
+  const body = req.body || {};
+  const settings = getSettings();
+  const base = {
+    headline: '',
+    announcement: '',
+    date: dateKey(Date.now()),
+    doors: '21:00',
+    end: '06:00',
+    heroImage: '',
+    ticketUrl: '',
+    ticketNote: 'Prices and availability are shown on MyTickets.lk',
+    ticketStatus: 'on_sale',
+    doorNote: 'Physical NIC or passport required.',
+    idRule:
+      'Physical NIC or passport required, plus your live MyTickets QR. Screenshots are not accepted.',
+    ageRule:
+      'Under 5 prohibited. Ages 5 to 17 dining hours only with a guardian. Nightclub age rules apply.',
+    entryRules: ENTRY_RULES_SEED,
+  };
+  const copySource =
+    body.copyFromId !== undefined && body.copyFromId !== null && body.copyFromId !== ''
+      ? db.prepare('SELECT * FROM events WHERE id = ?').get(Number(body.copyFromId))
+      : null;
+  if (copySource && body.copyFromId !== 'blank') {
+    const sourceBase = eventBaseFromRow(copySource);
+    base.heroImage = copySource.hero_image || '';
+    base.ticketNote = sourceBase.ticketNote;
+    base.doorNote = sourceBase.doorNote;
+    base.idRule = sourceBase.idRule;
+    base.ageRule = sourceBase.ageRule;
+    base.entryRules = sourceBase.entryRules;
+  }
+  const data = readEventInput({ ...body, copyFromId: undefined }, base);
+  const slug = uniqueSlug(dateKey(data.startsAt));
+  const now = nowIso();
+
+  db.exec('BEGIN');
+  try {
+    const info = db
+      .prepare(
+        `INSERT INTO events
+          (slug, headline, announcement, starts_at, ends_at, hero_image, ticket_url, ticket_note, ticket_status,
+           door_note, id_rule, age_rule, entry_rules, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        slug,
+        data.headline,
+        data.announcement,
+        data.startsAt,
+        data.endsAt,
+        data.heroImage,
+        data.ticketUrl,
+        data.ticketNote,
+        data.ticketStatus,
+        data.doorNote,
+        data.idRule,
+        data.ageRule,
+        JSON.stringify(data.entryRules),
+        now,
+        now,
+      );
+    const eventId = Number(info.lastInsertRowid);
+    if (copySource) {
+      const lineup = db
+        .prepare('SELECT artist_id, set_time, sort_order FROM event_artists WHERE event_id = ? ORDER BY sort_order ASC')
+        .all(copySource.id);
+      const insertLineup = db.prepare(
+        'INSERT INTO event_artists (event_id, artist_id, set_time, sort_order) VALUES (?, ?, ?, ?)',
+      );
+      lineup.forEach((item, i) => insertLineup.run(eventId, item.artist_id, item.set_time, i));
+    }
+    const insertFaq = db.prepare('INSERT INTO event_faqs (event_id, question, answer, sort_order) VALUES (?, ?, ?, ?)');
+    fallbackFaqs(data.startsAt, data.endsAt, data.headline).forEach(([question, answer], i) =>
+      insertFaq.run(eventId, question, answer, i),
+    );
+    db.exec('COMMIT');
+    const row = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
+    res.status(201).json({ event: serializeEvent(row) });
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+});
+
+app.put('/api/staff/events/:id', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM events WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('That night was not found.', 404);
+  const base = eventBaseFromRow(row);
+  const body = { ...(req.body || {}) };
+  delete body.copyFromId;
+  const data = readEventInput(body, base);
+  db.prepare(
+    `UPDATE events SET headline = ?, announcement = ?, starts_at = ?, ends_at = ?, hero_image = ?, ticket_url = ?,
+       ticket_note = ?, ticket_status = ?, door_note = ?, id_rule = ?, age_rule = ?, entry_rules = ?, updated_at = ?
+     WHERE id = ?`,
+  ).run(
+    data.headline,
+    data.announcement,
+    data.startsAt,
+    data.endsAt,
+    data.heroImage,
+    data.ticketUrl,
+    data.ticketNote,
+    data.ticketStatus,
+    data.doorNote,
+    data.idRule,
+    data.ageRule,
+    JSON.stringify(data.entryRules),
+    nowIso(),
+    row.id,
+  );
+  const updated = db.prepare('SELECT * FROM events WHERE id = ?').get(row.id);
+  res.json({ event: serializeEvent(updated) });
+});
+
+app.delete('/api/staff/events/:id', requireStaff, (req, res) => {
+  const result = db.prepare('DELETE FROM events WHERE id = ?').run(Number(req.params.id));
+  if (!result.changes) throw new HttpError('That night was not found.', 404);
+  res.status(204).end();
+});
+
+app.put('/api/staff/events/:id/lineup', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM events WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('That night was not found.', 404);
+  const items = req.body?.items;
+  if (!Array.isArray(items)) throw new HttpError('Lineup must be a list.');
+  if (items.length > 24) throw new HttpError('A lineup can have at most 24 artists.');
+  const seen = new Set();
+  const cleaned = items.map((item) => {
+    const artistId = Number(item?.artistId);
+    if (!Number.isInteger(artistId) || !db.prepare('SELECT 1 FROM artists WHERE id = ?').get(artistId)) {
+      throw new HttpError('One of the selected artists no longer exists.');
+    }
+    if (seen.has(artistId)) throw new HttpError('Each artist can appear only once per night.');
+    seen.add(artistId);
+    return { artistId, setTime: text(item?.setTime, { label: 'Set time', max: 24 }) };
+  });
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM event_artists WHERE event_id = ?').run(row.id);
+    const insert = db.prepare(
+      'INSERT INTO event_artists (event_id, artist_id, set_time, sort_order) VALUES (?, ?, ?, ?)',
+    );
+    cleaned.forEach((item, i) => insert.run(row.id, item.artistId, item.setTime, i));
+    db.prepare('UPDATE events SET updated_at = ? WHERE id = ?').run(nowIso(), row.id);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  res.json({ event: serializeEvent(db.prepare('SELECT * FROM events WHERE id = ?').get(row.id)) });
+});
+
+app.put('/api/staff/events/:id/faqs', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM events WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('That night was not found.', 404);
+  const items = req.body?.items;
+  if (!Array.isArray(items)) throw new HttpError('FAQ must be a list.');
+  if (items.length > 40) throw new HttpError('You can have at most 40 questions.');
+  const cleaned = items.map((item, i) => ({
+    question: text(item?.question, { label: `Question ${i + 1}`, max: 180, required: true }),
+    answer: text(item?.answer, { label: `Answer ${i + 1}`, max: 1200, required: true, multiline: true }),
+  }));
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM event_faqs WHERE event_id = ?').run(row.id);
+    const insert = db.prepare('INSERT INTO event_faqs (event_id, question, answer, sort_order) VALUES (?, ?, ?, ?)');
+    cleaned.forEach((item, i) => insert.run(row.id, item.question, item.answer, i));
+    db.prepare('UPDATE events SET updated_at = ? WHERE id = ?').run(nowIso(), row.id);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  res.json({ event: serializeEvent(db.prepare('SELECT * FROM events WHERE id = ?').get(row.id)) });
+});
+
+app.put('/api/staff/events/:id/archive-flyers', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM events WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('That night was not found.', 404);
+  const items = req.body?.items;
+  if (!Array.isArray(items)) throw new HttpError('Archive flyers must be a list.');
+  if (items.length > 20) throw new HttpError('You can add at most 20 archive flyers per night.');
+  const cleaned = items.map((item) => ({
+    src: mediaSrc(item?.src, 'Archive flyer'),
+    caption: text(item?.caption, { label: 'Archive caption', max: 90 }),
+  }));
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM archive_flyers WHERE event_id = ?').run(row.id);
+    const insert = db.prepare('INSERT INTO archive_flyers (event_id, src, caption, sort_order) VALUES (?, ?, ?, ?)');
+    cleaned.forEach((item, i) => insert.run(row.id, item.src, item.caption, i));
+    db.prepare('UPDATE events SET updated_at = ? WHERE id = ?').run(nowIso(), row.id);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  res.json({ event: serializeEvent(db.prepare('SELECT * FROM events WHERE id = ?').get(row.id)) });
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — artists                                                 */
+/* ------------------------------------------------------------------ */
+
+function readArtistInput(body, base = { name: '', flyer: '', bio: '', instagram: '' }) {
+  const input = body && typeof body === 'object' ? body : {};
+  const pick = (key) => (input[key] !== undefined ? input[key] : base[key]);
+  const name = text(pick('name'), { label: 'Artist name', max: 80, required: true });
+  const flyer = mediaSrc(pick('flyer'), 'Artist flyer');
+  const bio = text(pick('bio'), { label: 'Short profile', max: 300, multiline: true });
+  const instagram = optionalUrl(pick('instagram'), 'Instagram link', { max: 300 });
+  return { name, flyer, bio, instagram };
+}
+
+app.post('/api/staff/artists', requireStaff, (req, res) => {
+  const data = readArtistInput(req.body);
+  const now = nowIso();
+  const info = db
+    .prepare('INSERT INTO artists (name, flyer, bio, instagram, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(data.name, data.flyer, data.bio, data.instagram, now, now);
+  const row = db.prepare('SELECT * FROM artists WHERE id = ?').get(Number(info.lastInsertRowid));
+  res.status(201).json({ artist: serializeArtist(row) });
+});
+
+app.put('/api/staff/artists/:id', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM artists WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('Artist not found.', 404);
+  const data = readArtistInput(req.body, row);
+  db.prepare('UPDATE artists SET name = ?, flyer = ?, bio = ?, instagram = ?, updated_at = ? WHERE id = ?').run(
+    data.name,
+    data.flyer,
+    data.bio,
+    data.instagram,
+    nowIso(),
+    row.id,
+  );
+  res.json({ artist: serializeArtist(db.prepare('SELECT * FROM artists WHERE id = ?').get(row.id)) });
+});
+
+app.delete('/api/staff/artists/:id', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM artists WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('Artist not found.', 404);
+  const used = db.prepare('SELECT COUNT(*) AS n FROM event_artists WHERE artist_id = ?').get(row.id).n;
+  if (used > 0) throw new HttpError('Remove this artist from lineups before deleting the profile.', 409);
+  db.prepare('DELETE FROM artists WHERE id = ?').run(row.id);
+  res.status(204).end();
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — media                                                   */
+/* ------------------------------------------------------------------ */
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    if (!/^image\/(jpeg|png|webp|avif|gif|tiff)$/i.test(file.mimetype)) {
+      cb(new HttpError('Upload a JPG, PNG, WebP, AVIF or GIF image.', 400));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+app.get('/api/staff/media', requireStaff, (req, res) => {
+  res.json({ media: listMedia() });
+});
+
+app.post('/api/staff/media', requireStaff, upload.single('file'), async (req, res) => {
+  if (!req.file) throw new HttpError('Choose an image to upload.');
+  const filename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.webp`;
+  const outputPath = path.join(uploadsDir, filename);
+  let info;
+  try {
+    info = await sharp(req.file.buffer, { animated: false })
+      .rotate()
+      .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 88 })
+      .toFile(outputPath);
+  } catch {
+    throw new HttpError('That file could not be read as an image.');
+  }
+  const originalName = String(req.file.originalname || 'upload').slice(0, 200);
+  const result = db
+    .prepare(
+      "INSERT INTO media (filename, original_name, mime, width, height, bytes, storage, created_at) VALUES (?, ?, 'image/webp', ?, ?, ?, 'upload', ?)",
+    )
+    .run(filename, originalName, info.width || 0, info.height || 0, info.size || 0, nowIso());
+  const row = db.prepare('SELECT * FROM media WHERE id = ?').get(Number(result.lastInsertRowid));
+  res.status(201).json({ media: mediaToJson(row) });
+});
+
+app.delete('/api/staff/media/:id', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM media WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('Image not found.', 404);
+  if (row.storage === 'seed') throw new HttpError('Built-in artwork stays in the library.', 400);
+  const url = mediaToJson(row).url;
+  const inUse =
+    db.prepare('SELECT COUNT(*) AS n FROM artists WHERE flyer = ?').get(url).n +
+    db.prepare('SELECT COUNT(*) AS n FROM events WHERE hero_image = ?').get(url).n +
+    db.prepare('SELECT COUNT(*) AS n FROM archive_flyers WHERE src = ?').get(url).n;
+  if (inUse > 0) throw new HttpError('This image is in use on the site. Remove it from that spot first.', 409);
+  db.prepare('DELETE FROM media WHERE id = ?').run(row.id);
+  const safeName = path.basename(row.filename);
+  const filePath = path.join(uploadsDir, safeName);
+  if (filePath.startsWith(uploadsDir) && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  res.status(204).end();
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — settings                                                */
+/* ------------------------------------------------------------------ */
+
+app.put('/api/staff/settings', requireStaff, (req, res) => {
+  const body = req.body || {};
+  const current = getSettings();
+  const next = { ...current };
+  if (body.whatsapp_number !== undefined) {
+    const digits = String(body.whatsapp_number).replace(/[\s+\-()]/g, '');
+    if (!/^\d{10,15}$/.test(digits)) throw new HttpError('WhatsApp number must be 10 to 15 digits with the country code.');
+    next.whatsapp_number = digits;
+  }
+  if (body.email !== undefined) {
+    const email = text(body.email, { label: 'Email', max: 160, required: true });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError('Enter a valid email address.');
+    next.email = email;
+  }
+  if (body.map_url !== undefined) next.map_url = optionalUrl(body.map_url, 'Map link', { max: 600 });
+  if (next.map_url === '') throw new HttpError('Map link is required.');
+  if (body.location_label !== undefined) {
+    next.location_label = text(body.location_label, { label: 'Location line', max: 90, required: true });
+  }
+  if (body.facebook_followers !== undefined) {
+    next.facebook_followers = text(body.facebook_followers, { label: 'Facebook followers', max: 20 });
+  }
+  const update = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  for (const key of Object.keys(DEFAULT_SETTINGS)) update.run(key, next[key]);
+  res.json({ settings: next });
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — analytics                                               */
+/* ------------------------------------------------------------------ */
+
+app.get('/api/staff/analytics', requireStaff, (req, res) => {
+  const allowedDays = new Set([7, 30, 90, 3650]);
+  const days = allowedDays.has(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const since = new Date(Date.now() - days * 86400 * 1000).toISOString();
+  const rows = db
+    .prepare(
+      `SELECT a.type, a.placement, a.event_id, a.device, a.created_at, e.headline, e.slug
+       FROM analytics_events a LEFT JOIN events e ON e.id = a.event_id
+       WHERE a.created_at >= ? ORDER BY a.id DESC`,
+    )
+    .all(since);
+  const totals = { ticket: 0, whatsapp: 0, map: 0, vip: 0, calendar: 0, all: 0 };
+  const placements = new Map();
+  const devices = { mobile: 0, desktop: 0 };
+  const events = new Map();
+  const byDay = new Map();
+  for (const row of rows) {
+    const key = row.type.replace('_click', '');
+    if (!(key in totals)) continue;
+    totals[key] += 1;
+    totals.all += 1;
+    if (!placements.has(row.placement)) {
+      placements.set(row.placement, { placement: row.placement, ticket: 0, whatsapp: 0, map: 0, vip: 0, calendar: 0, total: 0 });
+    }
+    const p = placements.get(row.placement);
+    p[key] += 1;
+    p.total += 1;
+    devices[row.device === 'mobile' ? 'mobile' : 'desktop'] += 1;
+    const eventKey = row.event_id ? String(row.event_id) : 'general';
+    if (!events.has(eventKey)) {
+      events.set(eventKey, {
+        eventId: row.event_id ? Number(row.event_id) : null,
+        headline: row.headline || 'Site-wide / general',
+        slug: row.slug || null,
+        ticket: 0,
+        whatsapp: 0,
+        map: 0,
+        vip: 0,
+        calendar: 0,
+        total: 0,
+      });
+    }
+    const e = events.get(eventKey);
+    e[key] += 1;
+    e.total += 1;
+    const day = dateKey(row.created_at);
+    if (!byDay.has(day)) byDay.set(day, { date: day, ticket: 0, whatsapp: 0, map: 0 });
+    if (key === 'ticket' || key === 'whatsapp' || key === 'map') byDay.get(day)[key] += 1;
+  }
+  res.json({
+    days,
+    totals,
+    byPlacement: [...placements.values()].sort((a, b) => b.total - a.total),
+    byDevice: devices,
+    byEvent: [...events.values()].sort((a, b) => b.total - a.total),
+    byDay: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)),
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* SEO: robots, sitemap, HTML head injection                           */
+/* ------------------------------------------------------------------ */
+
+function siteOrigin(req) {
+  const configured = process.env.SITE_URL && process.env.SITE_URL !== 'https://theclaw.lk' ? process.env.SITE_URL : '';
+  const origin = configured || req.protocol + '://' + req.get('host');
+  return origin.replace(/\/$/, '');
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function absoluteUrl(origin, src) {
+  if (!src) return `${origin}/images/hero-pavilion.webp`;
+  return src.startsWith('http') ? src : `${origin}${src}`;
+}
+
+function seoForRoute(req) {
+  const origin = siteOrigin(req);
+  const nowMs = Date.now();
+  const pathname = req.path;
+  let title = 'CLAW Hiriketiya | Dance Club and Nightclub';
+  let description =
+    'CLAW Hiriketiya, dance club and nightclub in Hiriketiya, Sri Lanka. See upcoming nights, artists, tickets and the archive.';
+  let image = absoluteUrl(origin, '');
+  let canonical = origin + (pathname === '/' ? '/' : pathname);
+  let jsonLd = null;
+  let noindex = false;
+
+  if (pathname === '/staff' || pathname.startsWith('/staff/')) {
+    title = 'Staff Desk | CLAW Hiriketiya';
+    noindex = true;
+  } else if (pathname === '/' || pathname === '/club' || pathname === '/club/' || pathname === '/experience') {
+    const settings = getSettings();
+    title = 'CLAW Hiriketiya — Restaurant · Lounge · Club | Events & Table Requests';
+    description =
+      "CLAW Hiriketiya: restaurant, lounge and nightclub on Sri Lanka's south coast. Next night, tickets and VIP tables, gallery and table requests. By day, follow the waves. By night, follow the crab.";
+    image = absoluteUrl(origin, '/images/club-og.jpg');
+    const clubHome = pathname === '/';
+    canonical = clubHome ? `${origin}/` : `${origin}/club`;
+    jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'NightClub',
+      name: 'CLAW Hiriketiya',
+      alternateName: 'CLAW Restaurant · Lounge · Club',
+      url: canonical,
+      image: [absoluteUrl(origin, '/images/club-og.jpg'), absoluteUrl(origin, '/images/club-wave.webp')],
+      description,
+      telephone: `+${settings.whatsapp_number}`,
+      email: settings.email,
+      address: { '@type': 'PostalAddress', streetAddress: '219 Hiriketiya Road', addressLocality: 'Dikwella', addressCountry: 'LK' },
+      sameAs: ['https://mytickets.lk/events/claw-nightclub-hiriketiya'],
+    };
+  } else if (pathname === '/events' || pathname === '/events/') {
+    title = 'Nights at CLAW Hiriketiya | Upcoming and Archive';
+    description =
+      'Upcoming CLAW Hiriketiya nights and past flyers in the archive. Hiriketiya, Sri Lanka. Tickets via MyTickets.lk when on sale.';
+  } else {
+    let event = null;
+    if (pathname === '/') {
+      const { upcoming, archive } = listEvents(nowMs);
+      event = upcoming[0] || archive[0] || null;
+    } else {
+      const match = /^\/events\/([^/]+)\/?$/.exec(pathname);
+      if (match) {
+        const row = db.prepare('SELECT * FROM events WHERE slug = ?').get(decodeURIComponent(match[1]));
+        if (row) event = serializeEvent(row, nowMs);
+      }
+    }
+    if (event) {
+      const name = `CLAW Hiriketiya | ${event.headline} - ${event.shortDate}`;
+      const when = `${event.weekday} ${event.longDate}, ${event.doorsLabel} to ${event.endLabel}`;
+      title = event.archived ? `Archive - ${event.headline} | CLAW Hiriketiya` : name;
+      description = event.archived
+        ? `Past night at CLAW Hiriketiya: ${event.headline}, ${event.longDate}. Flyers and details are kept in the archive.`
+        : `CLAW Hiriketiya, dance club and nightclub in Hiriketiya, Sri Lanka. ${event.headline}, ${when}.${
+            event.ticketsOnSale ? ' Tickets via MyTickets.lk.' : ''
+          }`;
+      image = absoluteUrl(origin, event.heroImage || event.artists.find((a) => a.flyer)?.flyer || '');
+      const images = [event.heroImage, ...event.artists.map((a) => a.flyer)].filter(Boolean).map((src) => absoluteUrl(origin, src));
+      if (!event.archived) {
+        const performer = event.artists.map((artist) => ({ '@type': 'PerformingGroup', name: artist.name }));
+        const offers =
+          event.ticketUrl && event.ticketStatus !== 'doors_only'
+            ? {
+                '@type': 'Offer',
+                url: event.ticketUrl,
+                availability:
+                  event.ticketStatus === 'sold_out' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+              }
+            : undefined;
+        jsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'Event',
+          name: `CLAW Hiriketiya — ${event.headline}`,
+          startDate: event.startsAt,
+          endDate: event.endsAt,
+          eventStatus: 'https://schema.org/EventScheduled',
+          eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+          description,
+          url: `${origin}/events/${event.slug}`,
+          image: [...new Set(images)],
+          location: {
+            '@type': 'Place',
+            name: 'CLAW Hiriketiya',
+            address: { '@type': 'PostalAddress', streetAddress: '219 Hiriketiya Road', addressLocality: 'Dikwella', addressCountry: 'LK' },
+          },
+          organizer: { '@type': 'Organization', name: 'CLAW Hiriketiya', url: origin },
+          ...(performer.length ? { performer } : {}),
+          ...(offers ? { offers } : {}),
+        };
+      }
+    }
+  }
+
+  const meta = [
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="description" content="${escapeHtml(description)}" />`,
+    noindex ? '<meta name="robots" content="noindex, nofollow" />' : `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+    `<meta property="og:site_name" content="CLAW Hiriketiya" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
+    `<meta property="og:image" content="${escapeHtml(image)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
+    `<meta name="twitter:image" content="${escapeHtml(image)}" />`,
+  ];
+  if (jsonLd) {
+    meta.push(`<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`);
+  }
+  return meta.join('\n    ');
+}
+
+app.get('/robots.txt', (req, res) => {
+  const origin = siteOrigin(req);
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /staff\n\nSitemap: ${origin}/sitemap.xml\n`);
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const origin = siteOrigin(req);
+  const rows = db.prepare('SELECT slug, updated_at FROM events ORDER BY starts_at DESC').all();
+  const urls = [
+    `<url><loc>${escapeHtml(origin)}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+    `<url><loc>${escapeHtml(origin)}/events</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`,
+    `<url><loc>${escapeHtml(origin)}/club</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
+    ...rows.map(
+      (row) =>
+        `<url><loc>${escapeHtml(origin)}/events/${encodeURIComponent(row.slug)}</loc><lastmod>${escapeHtml(
+          new Date(row.updated_at).toISOString().slice(0, 10),
+        )}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`,
+    ),
+  ];
+  res
+    .type('application/xml')
+    .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+});
+
+/* ------------------------------------------------------------------ */
+/* Static assets and HTML shell                                        */
+/* ------------------------------------------------------------------ */
+
+app.use('/uploads', express.static(uploadsDir, { maxAge: '30d', index: false, dotfiles: 'deny' }));
+app.use(express.static(distDir, { index: false, maxAge: '1h' }));
+
+const indexHtmlPath = path.join(distDir, 'index.html');
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
+  if (path.extname(req.path)) return next();
+  if (!fs.existsSync(indexHtmlPath)) return next();
+  let html = fs.readFileSync(indexHtmlPath, 'utf8');
+  html = html.replace(/<title>[\s\S]*?<\/title>\s*/i, '');
+  html = html.replace(/<meta name="description"[^>]*>\s*/i, '');
+  html = html.replace('<!--app-head-->', seoForRoute(req));
+  res.type('html').set('Cache-Control', 'no-cache').send(html);
+});
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API route not found.' });
+});
+
+app.use((req, res) => {
+  res.status(404).type('text/plain').send('Not found');
+});
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE' ? 'That image is larger than 20 MB. Choose a smaller file.' : 'Upload failed. Try one image at a time.';
+    return res.status(400).json({ error: message });
+  }
+  if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request was not valid JSON.' });
+  const status = err instanceof HttpError ? err.status : Number(err?.status) || 500;
+  if (status >= 500) console.error('[claw] Request failed:', err);
+  res.status(status).json({ error: status >= 500 ? 'Something went wrong. Please try again.' : err.message });
+});
+
+if (!fs.existsSync(indexHtmlPath)) {
+  console.warn('[claw] dist/index.html is not built yet. Run "npm run build" for the production site, or use "npm run dev".');
+}
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`[claw] API and site server listening on http://localhost:${PORT}`);
+  console.log(`[claw] Data folder: ${dataDir}`);
+});
