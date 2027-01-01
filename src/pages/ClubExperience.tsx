@@ -1320,8 +1320,8 @@ export default function ClubExperiencePage() {
       {galleryItem && lightbox !== null && (
         <div className="club-lb" role="dialog" aria-modal="true" aria-label="Gallery viewer">
           <div className="club-lb-top">
-            <span className="club-lb-cap">{galleryItem.cap}</span>
-            <span className="club-lb-count">{lightbox + 1} / {galleryItems.length}</span>
+            <span className="club-lb-cap" aria-live="polite">{galleryItem.cap}</span>
+            <span className="club-lb-count" aria-live="polite">{lightbox + 1} / {galleryItems.length}</span>
             <button ref={closeLbRef} type="button" className="club-lb-close" aria-label="Close gallery viewer" onClick={() => setLightbox(null)}>
               <X size={18} aria-hidden="true" />
             </button>
