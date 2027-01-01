@@ -125,6 +125,22 @@ function listMedia() {
     .map(mediaToJson);
 }
 
+function galleryToJson(row) {
+  return {
+    id: Number(row.id),
+    src: row.src,
+    caption: row.caption,
+    alt: row.alt,
+    sortOrder: Number(row.sort_order),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function listGallery() {
+  return db.prepare('SELECT * FROM gallery_items ORDER BY sort_order ASC, id ASC').all().map(galleryToJson);
+}
+
 function findMediaBySrc(src) {
   if (!src || typeof src !== 'string') return null;
   const match = /^\/(images|uploads)\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(src);
@@ -351,13 +367,21 @@ app.get('/api/public/home', (req, res) => {
   const { upcoming, archive } = listEvents(nowMs);
   const primary = upcoming[0] || archive[0] || null;
   const mode = upcoming.length ? 'active' : archive.length ? 'archive' : 'empty';
-  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), primary, upcoming, archive, mode });
+  res.json({
+    now: new Date(nowMs).toISOString(),
+    settings: getSettings(),
+    gallery: listGallery(),
+    primary,
+    upcoming,
+    archive,
+    mode,
+  });
 });
 
 app.get('/api/public/events', (req, res) => {
   const nowMs = Date.now();
   const { upcoming, archive } = listEvents(nowMs);
-  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), upcoming, archive });
+  res.json({ now: new Date(nowMs).toISOString(), settings: getSettings(), gallery: listGallery(), upcoming, archive });
 });
 
 app.get('/api/public/events/:slug', (req, res) => {
@@ -368,6 +392,7 @@ app.get('/api/public/events/:slug', (req, res) => {
   res.json({
     now: new Date(nowMs).toISOString(),
     settings: getSettings(),
+    gallery: listGallery(),
     event: serializeEvent(row, nowMs),
     upcoming,
     archive,
@@ -456,6 +481,7 @@ app.get('/api/staff/overview', requireStaff, (req, res) => {
     archiveCount: archive.length,
     artists,
     media: listMedia(),
+    gallery: listGallery(),
   });
 });
 
@@ -778,6 +804,80 @@ app.delete('/api/staff/artists/:id', requireStaff, (req, res) => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Staff API — Club gallery                                            */
+/* ------------------------------------------------------------------ */
+
+function readGalleryInput(body, base = { src: '', caption: '', alt: '' }) {
+  const input = body && typeof body === 'object' ? body : {};
+  const pick = (key) => (input[key] !== undefined ? input[key] : base[key]);
+  const src = mediaSrc(pick('src'), 'Gallery image');
+  if (!src) throw new HttpError('Choose an image from the media library.');
+  const caption = text(pick('caption'), { label: 'Caption', max: 120 });
+  const alt = text(pick('alt'), { label: 'Alt text', max: 160 });
+  return { src, caption, alt };
+}
+
+app.get('/api/staff/gallery', requireStaff, (req, res) => {
+  res.json({ gallery: listGallery() });
+});
+
+app.post('/api/staff/gallery', requireStaff, (req, res) => {
+  const data = readGalleryInput(req.body);
+  const now = nowIso();
+  const nextOrder = Number(db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM gallery_items').get().n);
+  const info = db
+    .prepare('INSERT INTO gallery_items (src, caption, alt, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(data.src, data.caption, data.alt, nextOrder, now, now);
+  const row = db.prepare('SELECT * FROM gallery_items WHERE id = ?').get(Number(info.lastInsertRowid));
+  res.status(201).json({ item: galleryToJson(row), gallery: listGallery() });
+});
+
+app.put('/api/staff/gallery/order', requireStaff, (req, res) => {
+  const rawIds = req.body?.ids;
+  if (!Array.isArray(rawIds)) throw new HttpError('Gallery order must be a list of item ids.');
+  const ids = rawIds.map((value) => Number(value));
+  const existing = db.prepare('SELECT id FROM gallery_items ORDER BY sort_order ASC, id ASC').all().map((row) => Number(row.id));
+  const sameSet =
+    ids.length === existing.length &&
+    new Set(ids).size === ids.length &&
+    existing.every((id) => ids.includes(id));
+  if (!sameSet) throw new HttpError('The gallery list changed. Refresh the page and try again.', 409);
+  const update = db.prepare('UPDATE gallery_items SET sort_order = ?, updated_at = ? WHERE id = ?');
+  const now = nowIso();
+  db.exec('BEGIN');
+  try {
+    ids.forEach((id, index) => update.run(index, now, id));
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  res.json({ gallery: listGallery() });
+});
+
+app.put('/api/staff/gallery/:id', requireStaff, (req, res) => {
+  const id = Number(req.params.id);
+  const row = db.prepare('SELECT * FROM gallery_items WHERE id = ?').get(id);
+  if (!row) throw new HttpError('Gallery image not found.', 404);
+  const data = readGalleryInput(req.body, row);
+  db.prepare('UPDATE gallery_items SET src = ?, caption = ?, alt = ?, updated_at = ? WHERE id = ?').run(
+    data.src,
+    data.caption,
+    data.alt,
+    nowIso(),
+    row.id,
+  );
+  res.json({ item: galleryToJson(db.prepare('SELECT * FROM gallery_items WHERE id = ?').get(row.id)), gallery: listGallery() });
+});
+
+app.delete('/api/staff/gallery/:id', requireStaff, (req, res) => {
+  const row = db.prepare('SELECT * FROM gallery_items WHERE id = ?').get(Number(req.params.id));
+  if (!row) throw new HttpError('Gallery image not found.', 404);
+  db.prepare('DELETE FROM gallery_items WHERE id = ?').run(row.id);
+  res.status(204).end();
+});
+
+/* ------------------------------------------------------------------ */
 /* Staff API — media                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -829,7 +929,8 @@ app.delete('/api/staff/media/:id', requireStaff, (req, res) => {
   const inUse =
     db.prepare('SELECT COUNT(*) AS n FROM artists WHERE flyer = ?').get(url).n +
     db.prepare('SELECT COUNT(*) AS n FROM events WHERE hero_image = ?').get(url).n +
-    db.prepare('SELECT COUNT(*) AS n FROM archive_flyers WHERE src = ?').get(url).n;
+    db.prepare('SELECT COUNT(*) AS n FROM archive_flyers WHERE src = ?').get(url).n +
+    db.prepare('SELECT COUNT(*) AS n FROM gallery_items WHERE src = ?').get(url).n;
   if (inUse > 0) throw new HttpError('This image is in use on the site. Remove it from that spot first.', 409);
   db.prepare('DELETE FROM media WHERE id = ?').run(row.id);
   const safeName = path.basename(row.filename);

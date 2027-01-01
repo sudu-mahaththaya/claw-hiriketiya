@@ -25,6 +25,16 @@ export type ArchiveFlyer = { id: number; src: string; caption: string };
 
 export type GalleryItem = { src: string; caption: string; alt: string };
 
+export type SiteGalleryItem = {
+  id: number;
+  src: string;
+  caption: string;
+  alt: string;
+  sortOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
 export type TicketStatus = 'on_sale' | 'sold_out' | 'doors_only';
 export type EventLifecycle = 'upcoming' | 'live' | 'archived';
 
@@ -87,6 +97,7 @@ export type MediaItem = {
 export type PublicHome = {
   now: string;
   settings: Settings;
+  gallery?: SiteGalleryItem[];
   primary: EventItem | null;
   upcoming: EventItem[];
   archive: EventItem[];
@@ -96,6 +107,7 @@ export type PublicHome = {
 export type PublicEventResponse = {
   now: string;
   settings: Settings;
+  gallery?: SiteGalleryItem[];
   event: EventItem;
   upcoming: EventItem[];
   archive: EventItem[];
@@ -104,6 +116,7 @@ export type PublicEventResponse = {
 export type PublicEventsResponse = {
   now: string;
   settings: Settings;
+  gallery?: SiteGalleryItem[];
   upcoming: EventItem[];
   archive: EventItem[];
 };
@@ -116,6 +129,7 @@ export type StaffOverview = {
   archiveCount: number;
   artists: Artist[];
   media: MediaItem[];
+  gallery: SiteGalleryItem[];
 };
 
 export type AnalyticsResponse = {

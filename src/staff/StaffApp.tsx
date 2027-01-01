@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Images,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Plus,
   Settings as SettingsIcon,
@@ -22,6 +23,7 @@ import { StaffContext, useStaff } from './context';
 import { Notice, PageHead, StatusBadge, formatLongDateTime } from './ui';
 import { EventEditorPage, EventsListPage, NewEventPage } from './EventsAdmin';
 import { ArtistsPage, MediaPage } from './LibraryAdmin';
+import { GalleryPage } from './GalleryAdmin';
 import AnalyticsPage from './AnalyticsPage';
 
 type StaffUser = { id: number; username: string };
@@ -157,6 +159,7 @@ export default function StaffApp() {
           <Route path="events" element={<EventsListPage />} />
           <Route path="events/new" element={<NewEventPage />} />
           <Route path="events/:id" element={<EventEditorPage />} />
+          <Route path="gallery" element={<GalleryPage />} />
           <Route path="artists" element={<ArtistsPage />} />
           <Route path="media" element={<MediaPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
@@ -187,6 +190,7 @@ function StaffLoading({ label = 'Checking your session…' }: { label?: string }
 const STAFF_NAV = [
   { to: '/staff', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/staff/events', label: 'Events', icon: CalendarDays, end: false },
+  { to: '/staff/gallery', label: 'Gallery', icon: LayoutGrid, end: false },
   { to: '/staff/artists', label: 'Artists', icon: UserRound, end: false },
   { to: '/staff/media', label: 'Media', icon: Images, end: false },
   { to: '/staff/analytics', label: 'Analytics', icon: BarChart3, end: false },

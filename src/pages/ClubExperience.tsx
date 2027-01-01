@@ -28,7 +28,7 @@ const TICKETS_FALLBACK = 'https://mytickets.lk/events/claw-nightclub-hiriketiya'
 const MAPS_FALLBACK = 'https://www.google.com/maps/search/?api=1&query=CLAW+Hiriketiya';
 
 /* Gallery order, captions and wide-tile classes from the supplied design reference. */
-const GALLERY: { img: string; cap: string; cls: string }[] = [
+const GALLERY_FALLBACK: { img: string; cap: string; cls: string }[] = [
   { img: '/images/club-wave.webp', cap: 'The wave — CLAW’s golden facade', cls: 'w2' },
   { img: '/images/club-climb.webp', cap: 'The climb — follow the sign', cls: '' },
   { img: '/images/club-kraken-door.webp', cap: 'The Kraken door', cls: '' },
@@ -140,6 +140,15 @@ export default function ClubExperiencePage() {
   const settings = data?.settings || FALLBACK_SETTINGS;
   const upcoming = data?.upcoming || [];
   const archive = data?.archive || [];
+  /* Staff -> Gallery can change order, captions and images. Keep the design tiles as fallback. */
+  const galleryItems = Array.isArray(data?.gallery)
+    ? data.gallery.map((item, i) => ({
+        img: item.src,
+        cap: item.caption || `CLAW Hiriketiya ${i + 1}`,
+        alt: item.alt || item.caption || 'CLAW Hiriketiya',
+        cls: i === 0 || i === 3 || i === 5 || i === 7 || i >= 8 ? 'w2' : '',
+      }))
+    : GALLERY_FALLBACK.map((item) => ({ ...item, alt: item.cap }));
   const primary = upcoming[0] || null;
   const ticketsBase = primary?.ticketUrl || TICKETS_FALLBACK;
   const waDirect = whatsappLink(settings, 'Hello CLAW, I have a question about CLAW Hiriketiya.');
@@ -294,8 +303,8 @@ export default function ClubExperiencePage() {
         if (lightbox !== null) setLightbox(null);
       }
       if (lightbox !== null) {
-        if (e.key === 'ArrowRight') setLightbox((i) => (i === null ? i : (i + 1) % GALLERY.length));
-        if (e.key === 'ArrowLeft') setLightbox((i) => (i === null ? i : (i - 1 + GALLERY.length) % GALLERY.length));
+        if (e.key === 'ArrowRight') setLightbox((i) => (i === null ? i : (i + 1) % galleryItems.length));
+        if (e.key === 'ArrowLeft') setLightbox((i) => (i === null ? i : (i - 1 + galleryItems.length) % galleryItems.length));
       }
     };
     document.addEventListener('keydown', onKey);
@@ -304,7 +313,7 @@ export default function ClubExperiencePage() {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKey);
     };
-  }, [drawerOpen, lightbox]);
+  }, [drawerOpen, lightbox, galleryItems.length]);
 
   const showToast = useCallback((title: string, text: string) => {
     setToast({ title, text });
@@ -313,7 +322,7 @@ export default function ClubExperiencePage() {
   }, []);
 
   const closeDrawer = () => setDrawerOpen(false);
-  const galleryItem = lightbox !== null ? GALLERY[lightbox] : null;
+  const galleryItem = lightbox !== null ? galleryItems[lightbox] ?? null : null;
 
   const reserveMessage = useMemo(() => {
     const notes = draft.notes.trim();
@@ -877,25 +886,29 @@ export default function ClubExperiencePage() {
                 <h2 className="club-h2">Inside the <em>Claw.</em></h2>
               </div>
               <p className="club-lead club-reveal" style={delayStyle(0.15)}>
-                Frames from the CLAW film — the facade, the Kraken door, the lounge and the floor. Select any image to
-                view it full size.
+                Frames from CLAW Hiriketiya — the facade, the Kraken door, the lounge and the floor. Select any image
+                to view it full size.
               </p>
             </div>
-            <div className="club-g-grid">
-              {GALLERY.map((item, i) => (
-                <button
-                  key={item.img}
-                  type="button"
-                  className={`club-g club-reveal ${item.cls}`}
-                  data-i={i}
-                  aria-label={`View image: ${item.cap}`}
-                  onClick={() => setLightbox(i)}
-                >
-                  <img src={item.img} alt={item.cap} loading="lazy" decoding="async" />
-                  <figcaption>{item.cap}</figcaption>
-                </button>
-              ))}
-            </div>
+            {galleryItems.length > 0 ? (
+              <div className="club-g-grid">
+                {galleryItems.map((item, i) => (
+                  <button
+                    key={`${item.img}-${i}`}
+                    type="button"
+                    className={`club-g club-reveal ${item.cls}`}
+                    data-i={i}
+                    aria-label={`View image: ${item.cap}`}
+                    onClick={() => setLightbox(i)}
+                  >
+                    <img src={item.img} alt={item.alt} loading="lazy" decoding="async" />
+                    <figcaption>{item.cap}</figcaption>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="club-past-empty">New frames, coming soon.</p>
+            )}
           </div>
         </section>
 
@@ -1274,7 +1287,7 @@ export default function ClubExperiencePage() {
         <div className="club-lb" role="dialog" aria-modal="true" aria-label="Gallery viewer">
           <div className="club-lb-top">
             <span className="club-lb-cap">{galleryItem.cap}</span>
-            <span className="club-lb-count">{lightbox + 1} / {GALLERY.length}</span>
+            <span className="club-lb-count">{lightbox + 1} / {galleryItems.length}</span>
             <button ref={closeLbRef} type="button" className="club-lb-close" aria-label="Close gallery viewer" onClick={() => setLightbox(null)}>
               <X size={18} aria-hidden="true" />
             </button>
@@ -1282,10 +1295,10 @@ export default function ClubExperiencePage() {
           <div className="club-lb-stage">
             <img src={galleryItem.img} alt={galleryItem.cap} />
           </div>
-          <button type="button" className="club-lb-btn club-lb-prev" aria-label="Previous image" onClick={() => setLightbox((lightbox - 1 + GALLERY.length) % GALLERY.length)}>
+          <button type="button" className="club-lb-btn club-lb-prev" aria-label="Previous image" onClick={() => setLightbox((lightbox - 1 + galleryItems.length) % galleryItems.length)}>
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
-          <button type="button" className="club-lb-btn club-lb-next" aria-label="Next image" onClick={() => setLightbox((lightbox + 1) % GALLERY.length)}>
+          <button type="button" className="club-lb-btn club-lb-next" aria-label="Next image" onClick={() => setLightbox((lightbox + 1) % galleryItems.length)}>
             <ChevronRight size={20} aria-hidden="true" />
           </button>
         </div>

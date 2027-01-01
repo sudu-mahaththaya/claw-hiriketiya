@@ -23,8 +23,9 @@
 
 | Area | What is included |
 | --- | --- |
-| Public Club site | Video hero with poster fallback, tagline, Next Night countdown and status, Experience cards, Tickets and VIP tables, gallery with lightbox, Past nights archive, table requests, Visit and FAQ. |
+| Public Club site | Video hero with poster fallback, tagline, Next Night countdown and status, Experience cards, Tickets and VIP tables, staff-managed gallery with lightbox, Past nights archive, table requests, Visit and FAQ. |
 | Event pages | Every night has its own page: artwork hero, date and times, doors, ticket state, entry rules, ID and age notes, lineup, FAQ, archived flyers and ticket calls to action. |
+| Gallery CMS | Staff → Gallery manages the home-page gallery: choose images from the media library, add captions and alt text, reorder frames and remove images. The current ten design frames are seeded once. |
 | Tickets and VIP | Phase 1 MyTickets.lk buttons with UTM and click tracking; Phase 2 "in preparation" card; three VIP enquiry cards with no invented prices; sticky mobile action bar. |
 | Reservations | Request form builds a WhatsApp message with name, date, arrival time, guests, area, phone and notes. It is a request, not a confirmed booking. |
 | Staff desk | Protected `/staff` workspace: overview, event editor, tickets and status, lineup, FAQ, archive flyers, artist profiles, media library and site settings. |
@@ -69,8 +70,9 @@ Other scripts: `npm run typecheck`, `npm run dev:api`, `npm run dev:web`, `npm r
 | `/events/:slug` | A single night in the same dark Club design: lineup, entry rules, FAQ, flyers and tickets |
 | `/experience` | Redirects to `/club` |
 | `/staff` | Protected staff desk |
+| `/staff/gallery` | Staff gallery manager (order, captions, alt text, media picker) |
 | `/api/public/home`, `/api/public/events`, `/api/public/events/:slug` | Public read API |
-| `/api/staff/*` | Session-protected CMS API |
+| `/api/staff/*` | Session-protected CMS API (events, artists, gallery, media, settings, analytics) |
 | `/api/track` | Public click tracking |
 | `/api/health`, `/robots.txt`, `/sitemap.xml` | Health and SEO endpoints |
 
@@ -91,7 +93,7 @@ Sign in at `/staff`.
 
 - Development default (only used when the staff table is empty): username `staff`, password `claw-staff-2027`.
 - Set `STAFF_USERNAME` and `STAFF_PASSWORD` in `.env` **before the first start** to override the seed. After the first start, change the password in Staff → Settings.
-- Editors: event details (date, doors, end, headline, announcement), tickets / door note / rules / ID / age, lineup (reuse artist profiles), FAQ, archive flyers, artist profiles, media library and site settings.
+- Editors: event details (date, doors, end, headline, announcement), tickets / door note / rules / ID / age, lineup (reuse artist profiles), FAQ, archive flyers, artist profiles, gallery, media library and site settings.
 - Media uploads go to `data/uploads`, are converted to WebP and keep their original aspect ratio.
 - Archive is automatic: an event is archived when `endsAt <= now` (Sri Lanka time, UTC+05:30). Ticket buttons only show while its status is on sale, it has a ticket URL and it is not archived.
 
@@ -121,6 +123,10 @@ One dark gold Club design is used on every public route (`/`, `/club`, `/events/
 The hero uses the muted 8-second background loop cut from the CLAW promo film (`club-hero.mp4`) with a poster image (`club-hero-poster.webp`). The video is skipped for reduced-motion and data-saver visitors, pauses off-screen, and falls back to the poster. All ten gallery frames were taken from the same film, with flyers and the logo always shown whole (`object-fit: contain`).
 
 The plain Gilded Invitation layout is no longer routed. Old `/events` links open the Club page at the Past nights section, and every archive card opens the Club-styled night page.
+
+## Development plan
+
+The current development branch is `feature/full-featured-system`. See [`docs/FULL_FEATURED_PLAN.md`](docs/FULL_FEATURED_PLAN.md) for the completed gallery CMS phase and the next phases: content CMS, reservation log, Phase 2 ticket preparation, owner preview mode, and backup/release work.
 
 ## Notes
 

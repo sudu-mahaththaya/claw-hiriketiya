@@ -139,6 +139,15 @@ CREATE TABLE IF NOT EXISTS archive_flyers (
   caption TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS gallery_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  src TEXT NOT NULL,
+  caption TEXT NOT NULL DEFAULT '',
+  alt TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS analytics_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   type TEXT NOT NULL,
@@ -161,6 +170,35 @@ const SEED_MEDIA = [
   ['archive-nye-portrait.webp', 'NYE 2026 portrait flyer'],
   ['red-texture.webp', 'Red texture'],
   ['claw-logo.webp', 'CLAW logo'],
+  ['club-wave.webp', 'The wave — CLAW golden facade'],
+  ['club-climb.webp', 'The climb — spiral stairs and sign'],
+  ['club-kraken-door.webp', 'The Kraken door'],
+  ['club-woven.webp', 'Woven by hand'],
+  ['club-ring-lounge.webp', 'The ring — lounge bar'],
+  ['club-cocktail.webp', 'First round'],
+  ['club-red-lounge.webp', 'Red lounge, star-lit ceiling'],
+  ['club-dance-floor.webp', 'The dance floor'],
+  ['club-lights-up.webp', 'Lights up'],
+  ['club-after-dark.webp', 'Hiriketiya after dark'],
+  ['club-day-beach.webp', 'Hiriketiya by day'],
+  ['club-night-floor.webp', 'CLAW after dark'],
+  ['club-behind-decks.webp', 'Behind the decks'],
+  ['club-room-moving.webp', 'The room in motion'],
+  ['club-hero-poster.webp', 'Hero video poster'],
+];
+
+/* Default Club gallery shown until staff change it in Staff -> Gallery. */
+const GALLERY_SEED = [
+  ['/images/club-wave.webp', 'The wave — CLAW’s golden facade', 'CLAW’s golden wave-shaped facade at night'],
+  ['/images/club-climb.webp', 'The climb — follow the sign', 'Spiral staircase with the CLAW sign'],
+  ['/images/club-kraken-door.webp', 'The Kraken door', 'The Kraken door at CLAW Hiriketiya'],
+  ['/images/club-woven.webp', 'Woven by hand', 'Woven lamps and detail inside CLAW'],
+  ['/images/club-ring-lounge.webp', 'The ring — lounge bar', 'The ring bar in the lounge'],
+  ['/images/club-cocktail.webp', 'First round', 'A cocktail at the CLAW bar'],
+  ['/images/club-red-lounge.webp', 'Red lounge, star-lit ceiling', 'Red lounge under a star-lit ceiling'],
+  ['/images/club-dance-floor.webp', 'The dance floor', 'The CLAW dance floor with light beams'],
+  ['/images/club-lights-up.webp', 'Lights up', 'Lights and beams over the club floor'],
+  ['/images/club-after-dark.webp', 'Hiriketiya after dark', 'CLAW Hiriketiya after dark'],
 ];
 
 function seedFaqs({ weekday, longDate, doorsLabel, endLabel, headline, shortDate }) {
@@ -220,6 +258,8 @@ export async function openDatabase() {
   }
 
   await seedOnce(db);
+  await registerSeedMedia(db);
+  seedGallery(db);
 
   return { db, dataDir, uploadsDir, rootDir };
 }
@@ -356,4 +396,43 @@ async function seedOnce(db) {
   lineup.run(mainId, zeId, '', 1);
 
   db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('seeded', ?)").run(now);
+}
+
+
+/* Register any built-in artwork that is not yet in the media library. Safe on every start. */
+async function registerSeedMedia(db) {
+  const exists = db.prepare("SELECT 1 FROM media WHERE filename = ? AND storage = 'seed'");
+  const insert = db.prepare(
+    'INSERT INTO media (filename, original_name, mime, width, height, bytes, storage, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  );
+  const now = new Date().toISOString();
+  for (const [filename, originalName] of SEED_MEDIA) {
+    if (exists.get(filename)) continue;
+    const file = path.join(rootDir, 'public', 'images', filename);
+    if (!fs.existsSync(file)) continue;
+    let width = 0;
+    let height = 0;
+    try {
+      const meta = await sharp(file).metadata();
+      width = meta.width || 0;
+      height = meta.height || 0;
+    } catch {
+      /* dimensions are optional */
+    }
+    insert.run(filename, originalName, 'image/webp', width, height, fs.statSync(file).size, 'seed', now);
+  }
+}
+
+/* Seed the Club gallery once. If staff later remove every item, the empty list stays empty. */
+function seedGallery(db) {
+  const seeded = db.prepare("SELECT value FROM meta WHERE key = 'gallery_seeded'").get();
+  if (seeded) return;
+  const now = new Date().toISOString();
+  if (db.prepare('SELECT COUNT(*) AS n FROM gallery_items').get().n === 0) {
+    const insert = db.prepare(
+      'INSERT INTO gallery_items (src, caption, alt, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    GALLERY_SEED.forEach(([src, caption, alt], i) => insert.run(src, caption, alt, i, now, now));
+  }
+  db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('gallery_seeded', ?)").run(now);
 }
