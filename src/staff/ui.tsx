@@ -2,6 +2,10 @@ import type { ReactNode } from 'react';
 import { Archive, CalendarClock, Radio } from 'lucide-react';
 import type { EventItem } from '../lib/types';
 
+/**
+ * Page heading component for staff admin pages.
+ * Renders eyebrow label, title, intro text, and optional action buttons.
+ */
 export function PageHead({
   eyebrow = 'Staff desk',
   title,
@@ -25,6 +29,10 @@ export function PageHead({
   );
 }
 
+/**
+ * Dismissible notice/alert banner for staff pages.
+ * Supports info, error, success, and warning tones.
+ */
 export function Notice({
   tone = 'info',
   children,
@@ -51,6 +59,9 @@ export function Notice({
   );
 }
 
+/**
+ * Form field wrapper with label, input slot, and optional hint/error text.
+ */
 export function Field({
   label,
   hint,
@@ -75,6 +86,9 @@ export function Field({
   );
 }
 
+/**
+ * Coloured badge showing an event's lifecycle status (live/upcoming/archived).
+ */
 export function StatusBadge({ event, className = '' }: { event: EventItem; className?: string }) {
   if (event.status === 'live') {
     return (
@@ -103,6 +117,9 @@ export function StatusBadge({ event, className = '' }: { event: EventItem; class
   );
 }
 
+/**
+ * Formats an ISO date string into a long human-readable date/time.
+ */
 export function formatLongDateTime(iso: string): string {
   try {
     return new Intl.DateTimeFormat('en-GB', {
@@ -119,6 +136,9 @@ export function formatLongDateTime(iso: string): string {
   }
 }
 
+/**
+ * Formats a byte count into a human-readable file size (KB/MB).
+ */
 export function formatBytes(bytes: number): string {
   if (!bytes) return '—';
   if (bytes < 1024) return `${bytes} B`;
@@ -126,6 +146,9 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/**
+ * Converts a snake_case or kebab-case value into Title Case.
+ */
 export function humanise(value: string): string {
   const labels: Record<string, string> = {
     tickets_panel: 'Tickets panel',
@@ -160,6 +183,9 @@ export function humanise(value: string): string {
   return labels[value] || value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/**
+ * Maps a ticket status code to a display label.
+ */
 export function ticketStatusLabel(status: string): string {
   if (status === 'sold_out') return 'Sold out';
   if (status === 'doors_only') return 'Doors only';
