@@ -15,6 +15,10 @@ export function ticketUrl(event: EventItem, placement: string): string {
   }
 }
 
+/**
+ * Formats a raw phone number string into a readable international format.
+ * Sri Lankan numbers (starting with 94) get +94 XX XXX XXXX formatting.
+ */
 export function displayPhone(digits: string): string {
   const clean = String(digits || '').replace(/\D/g, '');
   if (clean.length === 11 && clean.startsWith('94')) {
@@ -23,20 +27,33 @@ export function displayPhone(digits: string): string {
   return clean ? `+${clean}` : '';
 }
 
+/**
+ * Builds a WhatsApp click-to-chat URL with a pre-filled message.
+ */
 export function whatsappLink(settings: Settings, message: string): string {
   return `https://wa.me/${settings.whatsapp_number}?text=${encodeURIComponent(message)}`;
 }
 
+/**
+ * Returns a default WhatsApp message based on event state.
+ * Archived events get a generic next-night message.
+ */
 export function generalMessage(event: EventItem | null): string {
   if (!event) return 'Hello CLAW, I have a question.';
   if (event.archived) return 'Hello CLAW, I have a question about your next night.';
   return `Hello CLAW, I have a question about ${event.shortDate}`;
 }
 
+/**
+ * Convenience wrapper: builds a WhatsApp link with a general inquiry message.
+ */
 export function generalWhatsapp(settings: Settings, event: EventItem | null): string {
   return whatsappLink(settings, generalMessage(event));
 }
 
+/**
+ * Returns human-readable ticket status label and note for display.
+ */
 export function ticketStatusCopy(event: EventItem): { label: string; note: string } {
   if (event.archived) return { label: 'Archived', note: 'Tickets for this night are closed.' };
   if (event.ticketStatus === 'sold_out') return { label: 'Sold out', note: event.ticketNote || 'Tickets for this night are sold out.' };

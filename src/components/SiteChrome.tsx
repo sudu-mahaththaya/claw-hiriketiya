@@ -5,7 +5,9 @@ import type { EventItem, Settings } from '../lib/types';
 import { displayPhone, generalWhatsapp, ticketStatusCopy } from '../lib/links';
 import { track } from '../lib/api';
 
+/** A navigation link with display label and target href. */
 export type ChromeLink = { label: string; href: string };
+/** A numbered menu link used in the mobile drawer. */
 export type ChromeMenuLink = { num: string; label: string; href: string };
 
 type HeaderProps = {
@@ -23,6 +25,10 @@ type HeaderProps = {
 const headerCta =
   'c-btn c-btn-gold min-h-[46px] px-4 py-2.5 text-[11px] sm:px-6 sm:text-[12px]';
 
+/**
+ * Site header with responsive navigation.
+ * Includes desktop nav links, ticket CTA, and mobile drawer with focus management.
+ */
 export function SiteHeader({
   settings,
   event,
@@ -212,6 +218,9 @@ type FooterProps = {
   logoUrl?: string;
 };
 
+/**
+ * Site footer with contact info, links, and branding.
+ */
 export function SiteFooter({
   settings,
   event,
@@ -353,6 +362,10 @@ type StickyProps = {
   eventId?: number | null;
 };
 
+/**
+ * Sticky bottom bar shown on mobile for quick ticket/WhatsApp actions.
+ * Only renders when `visible` is true.
+ */
 export function StickyBar({ event, ticketsOnSale, ticketHref, waHref, visible, eventId }: StickyProps) {
   if (!visible) return null;
   const archived = event?.archived ?? false;
