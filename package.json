@@ -13,9 +13,7 @@
     "build:pages": "node scripts/build-pages.mjs",
     "start": "NODE_ENV=production node server/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-concurrency=1 tests/",
-    "build:infinityfree": "DEPLOY_TARGET=infinityfree STATIC_HTACCESS=1 node scripts/build-pages.mjs",
-    "deploy:infinityfree": "python3 scripts/upload-static.py"
+    "test": "node --test --test-concurrency=1 tests/"
   },
   "engines": {
     "node": ">=22.5"

@@ -281,6 +281,37 @@ export default function ClubExperiencePage() {
     return () => io.disconnect();
   }, [data]);
 
+  /* Set aria-current="page" on active nav links */
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const links = document.querySelectorAll<HTMLElement>(
+      '.club-nav-links a, .club-nav-cta a',
+    );
+    const ids = ['next', 'experience', 'tickets', 'gallery', 'past', 'visit'];
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            // Remove aria-current from all links first
+            links.forEach((l) => l.removeAttribute('aria-current'));
+            // Set on the matching link
+            const matching = Array.from(links).find((l) => {
+              const id = l.getAttribute('href')?.replace('#', '');
+              return id && ids.includes(id);
+            });
+            if (matching) matching.setAttribute('aria-current', 'page');
+          }
+        });
+      },
+      { rootMargin: '-35% 0px -55% 0px' },
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, [data, activeSection]);
+
   /* Reveal on scroll for anything not yet shown (also new cards after data loads). */
   useEffect(() => {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('.club-page .club-reveal:not(.in)'));
@@ -465,7 +496,13 @@ export default function ClubExperiencePage() {
       <header className={`club-nav ${scrolled ? 'scrolled' : ''}`}>
         <div className="club-wrap">
           <a className="club-brand" href="#top" aria-label="CLAW Hiriketiya — The Club, back to top">
-            <img src="/images/club-logo.png" alt="CLAW" width={470} height={181} />
+            <img
+              src="/images/club-logo.png"
+              alt="CLAW"
+              width={470}
+              height={181}
+              fetchPriority="high"
+            />
             <span className="club-brand-sub">Hiriketiya</span>
           </a>
           <nav className="club-nav-links" aria-label="Primary">
@@ -514,7 +551,7 @@ export default function ClubExperiencePage() {
       <main id="club-main">
         {/* Hero */}
         <section className={`club-hero ${heroVideoReady ? 'has-video' : ''}`} aria-label="CLAW Hiriketiya">
-          <img className="club-hero-bg" src="/images/club-hero-poster.webp" alt="" aria-hidden="true" />
+          <img className="club-hero-bg" src="/images/club-hero-poster.webp" alt="" aria-hidden="true" loading="eager" fetchPriority="high" decoding="async" />
           <video
             ref={heroVideoRef}
             className="club-hero-video"
@@ -813,11 +850,25 @@ export default function ClubExperiencePage() {
               <div className="club-vip-pick club-reveal" style={delayStyle(0.15)}>
                 <div className="club-field">
                   <label htmlFor="vipDate">Preferred date</label>
-                  <input id="vipDate" type="date" value={vipEffectiveDate} onChange={(e) => setVipDate(e.target.value)} />
+                  <input
+                    id="vipDate"
+                    type="date"
+                    value={vipEffectiveDate}
+                    onChange={(e) => setVipDate(e.target.value)}
+                    aria-describedby="vipDate-help"
+                  />
+                  <small id="vipDate-help" className="club-hint">
+                    Select the date you'd like to enquire about
+                  </small>
                 </div>
                 <div className="club-field">
                   <label htmlFor="vipGuests">Guests</label>
-                  <select id="vipGuests" value={vipGuests} onChange={(e) => setVipGuests(e.target.value)}>
+                  <select
+                    id="vipGuests"
+                    value={vipGuests}
+                    onChange={(e) => setVipGuests(e.target.value)}
+                    aria-label="Number of guests for VIP table enquiry"
+                  >
                     {VIP_GUESTS.map((g) => (
                       <option key={g}>{g}</option>
                     ))}
@@ -982,8 +1033,11 @@ export default function ClubExperiencePage() {
                         if (invalid.name) setInvalid((v) => ({ ...v, name: false }));
                       }}
                       required
+                      aria-describedby={invalid.name ? 'club-rName-error' : undefined}
                     />
-                    <span className="club-err">Please tell us your name.</span>
+                    <span id="club-rName-error" className="club-err">
+                      {invalid.name ? 'Please tell us your name.' : ''}
+                    </span>
                   </div>
                   <div className="club-field">
                     <label htmlFor="club-rPhone">Phone (optional)</label>
@@ -995,7 +1049,11 @@ export default function ClubExperiencePage() {
                       placeholder="+94 …"
                       value={draft.phone}
                       onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))}
+                      aria-describedby="club-rPhone-help"
                     />
+                    <small id="club-rPhone-help" className="club-hint">
+                      e.g. +94 706 633 633
+                    </small>
                   </div>
                 </div>
                 <div className="club-f-row">
@@ -1012,8 +1070,11 @@ export default function ClubExperiencePage() {
                         if (invalid.date) setInvalid((v) => ({ ...v, date: false }));
                       }}
                       required
+                      aria-describedby={invalid.date ? 'club-rDate-error' : undefined}
                     />
-                    <span className="club-err">Please choose a date.</span>
+                    <span id="club-rDate-error" className="club-err">
+                      {invalid.date ? 'Please choose a date.' : ''}
+                    </span>
                   </div>
                   <div className="club-field">
                     <label htmlFor="club-rTime">Arrival time</label>
@@ -1054,6 +1115,7 @@ export default function ClubExperiencePage() {
                           value={area}
                           checked={draft.area === area}
                           onChange={() => setDraft((d) => ({ ...d, area }))}
+                          aria-checked={draft.area === area}
                         />
                         <label htmlFor={`club-area-${i}`}>{area}</label>
                       </span>
@@ -1262,7 +1324,7 @@ export default function ClubExperiencePage() {
             </button>
           </div>
           <div className="club-lb-stage">
-            <img src={galleryItem.img} alt={galleryItem.cap} />
+            <img src={galleryItem.img} alt={galleryItem.cap} loading="lazy" decoding="async" />
           </div>
           <button type="button" className="club-lb-btn club-lb-prev" aria-label="Previous image" onClick={() => setLightbox((lightbox - 1 + galleryItems.length) % galleryItems.length)}>
             <ChevronLeft size={20} aria-hidden="true" />

@@ -77,11 +77,11 @@ fn process_image(input: &Path, out_dir: &Path) -> Res {
         .map_err(|e| format!("could not open image: {}", e))?
         .decode()
         .map_err(|e| format!("could not read image: {}", e))?;
-    let img = img.resize(2000, 2000, FilterType::Lanczos3);
+    let img = img.resize(2400, 2400, FilterType::Lanczos3);
     let rgba = img.to_rgba8();
     let (w, h) = (rgba.width(), rgba.height());
     let enc = webp::Encoder::from_rgba(&rgba, w, h);
-    let webp = enc.encode(88.0);
+    let webp = enc.encode(92.0);
     let filename = format!("{}.webp", uid());
     let out_path = out_dir.join(&filename);
     std::fs::write(&out_path, &*webp).map_err(|e| format!("write failed: {}", e))?;
@@ -132,7 +132,7 @@ fn process_video(input: &Path, out_dir: &Path) -> Res {
     let status = Command::new("ffmpeg")
         .args(["-y", "-i"])
         .arg(input)
-        .args(["-vf", "scale='min(1280,iw)':-2", "-c:v", "libx264", "-preset", "fast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"])
+        .args(["-vf", "scale='min(1920,iw)':-2", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"])
         .arg(&out_path)
         .status()
         .map_err(|e| format!("ffmpeg failed to run: {}", e))?;
@@ -145,7 +145,7 @@ fn process_video(input: &Path, out_dir: &Path) -> Res {
     let _ = Command::new("ffmpeg")
         .args(["-y", "-ss", "1", "-i"])
         .arg(input)
-        .args(["-frames:v", "1", "-vf", "scale='min(640,iw)':-2"])
+        .args(["-frames:v", "1", "-vf", "scale='min(960,iw)':-2"])
         .arg(&poster_path.with_extension("jpg"))
         .status();
     // convert poster jpg to webp via image crate if exists
@@ -155,7 +155,7 @@ fn process_video(input: &Path, out_dir: &Path) -> Res {
             let rgba = img.to_rgba8();
             let (pw, ph) = (rgba.width(), rgba.height());
             let enc = webp::Encoder::from_rgba(&rgba, pw, ph);
-            let webp = enc.encode(85.0);
+            let webp = enc.encode(90.0);
             let _ = std::fs::write(&poster_path, &*webp);
             let _ = std::fs::remove_file(&jpg_poster);
             Some(poster_name)

@@ -27,7 +27,7 @@ import { generalWhatsapp, ticketStatusCopy, ticketUrl, whatsappLink } from '../l
 import { track } from '../lib/api';
 import { SiteFooter, SiteHeader, StickyBar, type ChromeLink, type ChromeMenuLink } from '../components/SiteChrome';
 
-const labelCls = 'text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--deep-gold)]';
+const labelCls = 'text-[13px] font-semibold uppercase tracking-[0.28em] text-[var(--deep-gold)]';
 const btnPrimary = 'c-btn c-btn-gold min-h-[48px]';
 const btnOutline = 'c-btn c-btn-ghost min-h-[48px]';
 const darkPill = 'c-btn c-btn-ghost min-h-[48px]';
@@ -76,7 +76,7 @@ function SectionHead({ index, title }: { index: string; title: string }) {
   return (
     <div className="flex items-baseline gap-4 border-t border-[var(--gold)] pt-5">
       <span className="font-display text-lg italic text-[var(--gold)]">{index}</span>
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.32em] text-[var(--deep-gold)]">{title}</h2>
+      <h2 className="text-[13px] font-semibold uppercase tracking-[0.32em] text-[var(--deep-gold)]">{title}</h2>
     </div>
   );
 }
@@ -127,14 +127,14 @@ function ArchPlate({
               <span className="font-display text-5xl font-light italic text-[var(--ember)] sm:text-6xl">
                 {plate.placeholder || 'CLAW'}
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--deep-gold)]">
+              <span className="text-[13px] font-semibold uppercase tracking-[0.28em] text-[var(--deep-gold)]">
                 Artwork to be announced
               </span>
             </span>
           )}
         </span>
       </span>
-      <span className="mt-4 block text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--deep-gold)] [overflow-wrap:anywhere]">
+      <span className="mt-4 block text-center text-[13px] font-semibold uppercase tracking-[0.28em] text-[var(--deep-gold)] [overflow-wrap:anywhere]">
         {caption}
       </span>
     </>
@@ -553,7 +553,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                 </p>
                 <h1
                   id="hero-heading"
-                  className="mt-6 text-[12px] font-bold uppercase tracking-[0.34em] text-[var(--ink)]"
+                  className="mt-6 text-[13px] font-bold uppercase tracking-[0.34em] text-[var(--ink)]"
                 >
                   CLAW Hiriketiya
                 </h1>
@@ -575,7 +575,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                 <p className="font-display mt-8 max-w-xl text-2xl italic leading-snug sm:text-3xl [overflow-wrap:anywhere]">
                   {announcementLine}
                 </p>
-                <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.26em] text-[var(--deep-gold)]">
+                <p className="mt-5 text-[13px] font-semibold uppercase tracking-[0.26em] text-[var(--deep-gold)]">
                   {event.weekday} - {event.doorsLabel} to {event.endLabel} - {settings.location_label}
                 </p>
                 <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -591,7 +591,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                     </a>
                   ) : (
                     <span
-                      className={`inline-flex min-h-[56px] w-full items-center justify-center rounded-full border border-[var(--ember)] px-7 py-3 text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--ember)] sm:w-auto`}
+                      className={`inline-flex min-h-[56px] w-full items-center justify-center rounded-full border border-[var(--ember)] px-7 py-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-[var(--ember)] sm:w-auto`}
                     >
                       {ticketCopy.label}
                     </span>
@@ -606,7 +606,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => track('whatsapp_click', 'hero_whatsapp', event.id)}
-                        className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em] underline decoration-[var(--gold)] underline-offset-8 hover:text-[var(--ember)] sm:w-auto sm:px-3"
+                        className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] underline decoration-[var(--gold)] underline-offset-8 hover:text-[var(--ember)] sm:w-auto sm:px-3"
                       >
                         WhatsApp us <ArrowUpRight size={15} aria-hidden="true" />
                       </a>
@@ -619,7 +619,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                   <button
                     type="button"
                     onClick={openEntry}
-                    className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em] underline decoration-[var(--gold)] underline-offset-8 hover:text-[var(--ember)] sm:w-auto sm:px-3"
+                    className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] underline decoration-[var(--gold)] underline-offset-8 hover:text-[var(--ember)] sm:w-auto sm:px-3"
                   >
                     Entry rules
                   </button>
@@ -671,7 +671,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                         >
                           {String(value).padStart(2, '0')}
                         </span>
-                        <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--deep-gold)]">
+                        <span className="mt-2 block text-[13px] font-semibold uppercase tracking-[0.3em] text-[var(--deep-gold)]">
                           {['Days', 'Hours', 'Minutes', 'Seconds'][i]}
                         </span>
                       </div>
@@ -770,7 +770,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                       <span className="whitespace-nowrap">
                         <span className="font-display text-2xl italic">{item.time}</span>
                         {item.note && (
-                          <span className="ml-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--deep-gold)]">
+                          <span className="ml-2 text-[13px] font-semibold uppercase tracking-[0.24em] text-[var(--deep-gold)]">
                             {item.note}
                           </span>
                         )}
@@ -795,7 +795,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                       }`}
                     >
                       <dd className="font-display text-3xl font-light sm:text-4xl [overflow-wrap:anywhere]">{value}</dd>
-                      <dt className="mt-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--deep-gold)]">
+                      <dt className="mt-2 text-[13px] font-semibold uppercase tracking-[0.24em] text-[var(--deep-gold)]">
                         {note}
                       </dt>
                     </div>
@@ -873,7 +873,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                               href={artist.instagram}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--deep-gold)] underline decoration-[var(--gold)] underline-offset-4 hover:text-[var(--ember)]"
+                              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.22em] text-[var(--deep-gold)] underline decoration-[var(--gold)] underline-offset-4 hover:text-[var(--ember)]"
                             >
                               Instagram <ArrowUpRight size={14} aria-hidden="true" />
                             </a>
@@ -923,7 +923,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                   {/* 01 Tickets */}
                   <div className="min-w-0 border-t border-[var(--gold)]/50 pt-8">
                     <p className="font-display text-lg italic text-[var(--gold)]">01</p>
-                    <h3 className="mt-3 text-[12px] font-bold uppercase tracking-[0.3em]">
+                    <h3 className="mt-3 text-[13px] font-bold uppercase tracking-[0.3em]">
                       {archived ? 'Tickets closed' : ticketCopy.label}
                     </h3>
                     {onSale ? (
@@ -974,7 +974,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                   {/* 02 VIP Table */}
                   <div id="vip" className="min-w-0 scroll-mt-24 border-t border-[var(--gold)]/50 pt-8">
                     <p className="font-display text-lg italic text-[var(--gold)]">02</p>
-                    <h3 className="mt-3 text-[12px] font-bold uppercase tracking-[0.3em]">VIP Table</h3>
+                    <h3 className="mt-3 text-[13px] font-bold uppercase tracking-[0.3em]">VIP Table</h3>
                     {archived ? (
                       <>
                         <p className="mt-4 leading-relaxed text-[var(--ink)]/85">VIP tables for this night are closed.</p>
@@ -997,7 +997,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                         <div className="mt-6 flex items-center gap-4">
                           <span
                             id="group-size-label"
-                            className="text-[11px] font-medium uppercase tracking-[0.24em] text-[var(--ink)]/70"
+                            className="text-[13px] font-medium uppercase tracking-[0.24em] text-[var(--ink)]/70"
                           >
                             Group size
                           </span>
@@ -1027,7 +1027,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                         </div>
                         <label
                           htmlFor="vip-name"
-                          className="mt-6 block text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--ink)]/70"
+                          className="mt-6 block text-[13px] font-semibold uppercase tracking-[0.24em] text-[var(--ink)]/70"
                         >
                           Name (optional)
                         </label>
@@ -1057,7 +1057,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                   {/* 03 Entry and Map */}
                   <div className="min-w-0 border-t border-[var(--gold)]/50 pt-8">
                     <p className="font-display text-lg italic text-[var(--gold)]">03</p>
-                    <h3 className="mt-3 text-[12px] font-bold uppercase tracking-[0.3em]">Entry and Map</h3>
+                    <h3 className="mt-3 text-[13px] font-bold uppercase tracking-[0.3em]">Entry and Map</h3>
                     {event.doorNote && (
                       <p className="mt-4 leading-relaxed text-[var(--ink)]/85 [overflow-wrap:anywhere]">
                         {withPeriod(event.doorNote)}
@@ -1072,7 +1072,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => track('map_click', 'tickets_panel_map', event.id)}
-                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-[var(--gold)]/60 px-7 py-3 text-[12px] font-bold uppercase tracking-[0.18em] text-[var(--ink)] transition-transform duration-300 hover:-translate-y-0.5"
+                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-[var(--gold)]/60 px-7 py-3 text-[13px] font-bold uppercase tracking-[0.18em] text-[var(--ink)] transition-transform duration-300 hover:-translate-y-0.5"
                       >
                         <MapPin size={16} aria-hidden="true" /> Open map
                       </a>
@@ -1081,14 +1081,14 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => track('whatsapp_click', 'tickets_panel_whatsapp', event.id)}
-                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-[var(--gold)]/60 px-7 py-3 text-[12px] font-bold uppercase tracking-[0.18em] text-[var(--ink)] transition-transform duration-300 hover:-translate-y-0.5"
+                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-[var(--gold)]/60 px-7 py-3 text-[13px] font-bold uppercase tracking-[0.18em] text-[var(--ink)] transition-transform duration-300 hover:-translate-y-0.5"
                       >
                         WhatsApp <ArrowUpRight size={16} aria-hidden="true" />
                       </a>
                       <button
                         type="button"
                         onClick={openEntry}
-                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 px-7 py-3 text-[12px] font-bold uppercase tracking-[0.18em] text-[var(--gold)] underline decoration-[var(--gold)] underline-offset-8"
+                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 px-7 py-3 text-[13px] font-bold uppercase tracking-[0.18em] text-[var(--gold)] underline decoration-[var(--gold)] underline-offset-8"
                       >
                         Entry rules
                       </button>
@@ -1137,7 +1137,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                   <p className="font-display text-xl italic text-[var(--deep-gold)]">Past nights, kept on file.</p>
                   <Link
                     to="/events"
-                    className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--ink)] underline decoration-[var(--gold)] underline-offset-4"
+                    className="inline-flex min-h-[44px] items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.22em] text-[var(--ink)] underline decoration-[var(--gold)] underline-offset-4"
                   >
                     All nights <ArrowRight size={14} aria-hidden="true" />
                   </Link>
@@ -1319,7 +1319,7 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
                   />
                 </div>
               </div>
-              <figcaption className="mt-4 text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--ink)] [overflow-wrap:anywhere]">
+              <figcaption className="mt-4 text-center text-[13px] font-semibold uppercase tracking-[0.28em] text-[var(--ink)] [overflow-wrap:anywhere]">
                 {plates[lightbox].caption}
               </figcaption>
               <div className="mt-5 flex items-center justify-center gap-3">
