@@ -54,16 +54,20 @@ const ARRIVAL_TIMES = ['7:00 PM', '7:30 PM', '8:00 PM', '8:30 PM', '9:00 PM', '9
 const GUEST_OPTIONS = ['2 guests', '3 guests', '4 guests', '5 guests', '6 guests', '7 guests', '8 guests', '9 guests', '10 guests', 'More than 10 (group)'];
 const AREAS = ['Restaurant', 'Lounge', 'Club', 'VIP'];
 
+/** Returns a CSS custom property for staggered animation delay. */
 const delayStyle = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
 
+/** Returns today's date in Colombo timezone as YYYY-MM-DD. */
 function colomboToday(): string {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 }
 
+/** Returns the number of days between a date key and today. */
 function dayDiff(dateKey: string): number {
   return Math.round((Date.parse(`${dateKey}T00:00:00Z`) - Date.parse(`${colomboToday()}T00:00:00Z`)) / 86400000);
 }
 
+/** Formats a YYYY-MM-DD date key into a long readable date. */
 function longDateFromKey(dateKey: string): string {
   const date = new Date(`${dateKey}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return dateKey;
@@ -77,6 +81,9 @@ function longDateFromKey(dateKey: string): string {
 }
 
 /** Live countdown to the doors time of the next night. */
+/**
+ * Live countdown component showing time remaining until an event starts.
+ */
 function NextCountdown({ startsAt, title }: { startsAt: string; title: string }) {
   const target = Date.parse(startsAt);
   const [now, setNow] = useState(() => Date.now());
