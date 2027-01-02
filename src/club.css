@@ -560,6 +560,18 @@
 .club-flyer-btn:hover, .club-flyer-btn:focus-visible { border-color: rgba(212, 175, 90, 0.55); background: #0d0a0e; }
 .club-flyer-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .club-reveal { opacity: 1 !important; transform: none !important; }
+  .club-ticker { animation: none !important; }
+}
+
 /* Print styles */
 @media print {
   *,
