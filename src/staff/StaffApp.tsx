@@ -17,6 +17,7 @@ import {
   Plus,
   Settings as SettingsIcon,
   ShieldCheck,
+  Ticket as TicketIcon,
   UserRound,
   Wrench,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ const ContentPage = lazy(() => import('./ContentAdmin').then((m) => ({ default: 
 const AnalyticsPage = lazy(() => import('./AnalyticsPage').then((m) => ({ default: m.default })));
 const ReservationsPage = lazy(() => import('./ReservationsAdmin').then((m) => ({ default: m.default })));
 const OperationsPage = lazy(() => import('./OperationsAdmin').then((m) => ({ default: m.default })));
+const TicketsPage = lazy(() => import('./TicketsAdmin').then((m) => ({ default: m.default })));
 
 type StaffUser = { id: number; username: string };
 
@@ -177,6 +179,7 @@ export default function StaffApp() {
           <Route path="media" element={<MediaPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="operations" element={<OperationsPage />} />
+        <Route path="tickets" element={<TicketsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/staff" replace />} />
         </Routes>
@@ -211,6 +214,7 @@ const STAFF_NAV = [
   { to: '/staff/gallery', label: 'Gallery', icon: LayoutGrid, end: false },
   { to: '/staff/content', label: 'Content', icon: FileText, end: false },
   { to: '/staff/reservations', label: 'Reservations', icon: ClipboardList, end: false },
+  { to: '/staff/tickets', label: 'Tickets', icon: TicketIcon, end: false },
   { to: '/staff/operations', label: 'Operations', icon: Wrench, end: false },
   { to: '/staff/artists', label: 'Artists', icon: UserRound, end: false },
   { to: '/staff/media', label: 'Media', icon: Images, end: false },
