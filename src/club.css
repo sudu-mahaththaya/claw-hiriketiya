@@ -624,3 +624,17 @@
   .club-event-hero .club-hero-cta .club-btn { flex: 1 1 100%; justify-content: center; padding: 14px 14px; font-size: 11.5px; letter-spacing: 0.12em; white-space: normal; text-align: center; }
   .club-event-when { font-size: 13px; gap: 8px 14px; padding: 0 4px; }
 }
+
+/* Print styles */
+@media print {
+  .club-nav, .club-drawer, .club-sticky-bar, .club-lb, .club-toast, .club-grain { display: none !important; }
+  .club-page { background: #fff !important; color: #000 !important; }
+  .club-hero-bg, .club-hero-shade { display: none !important; }
+  .club-hero { min-height: auto !important; padding: 2rem 0 !important; }
+  .club-hero-inner { color: #000 !important; }
+  a { color: #000 !important; text-decoration: underline; }
+  .club-btn { border: 1px solid #000 !important; color: #000 !important; background: transparent !important; }
+  img { max-width: 100% !important; page-break-inside: avoid; }
+  section { page-break-inside: avoid; }
+  h1, h2, h3 { page-break-after: avoid; }
+}
