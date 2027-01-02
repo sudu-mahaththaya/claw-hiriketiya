@@ -316,6 +316,48 @@ test('activity endpoint works with auth', async () => {
   assert.ok(Array.isArray(body.activity));
 });
 
+test('public ticket types require valid event id', async () => {
+  const res = await fetch(url('/api/public/tickets/99999'));
+  assert.equal(res.status, 404);
+});
+
+test('ticket purchase requires valid ticket type', async () => {
+  const res = await fetch(url('/api/tickets/purchase'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ticketTypeId: 99999, quantity: 1, name: 'Test Buyer' }),
+  });
+  assert.equal(res.status, 404);
+});
+
+test('ticket purchase validates quantity', async () => {
+  const res = await fetch(url('/api/tickets/purchase'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ticketTypeId: 1, quantity: -1, name: 'Test Buyer' }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test('staff ticket types require auth', async () => {
+  const res = await fetch(url('/api/staff/ticket-types'));
+  assert.equal(res.status, 401);
+});
+
+test('staff tickets require auth', async () => {
+  const res = await fetch(url('/api/staff/tickets'));
+  assert.equal(res.status, 401);
+});
+
+test('ticket check-in requires auth', async () => {
+  const res = await fetch(url('/api/staff/tickets/check-in'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ qrCode: 'fake-qr' }),
+  });
+  assert.equal(res.status, 401);
+});
+
 test('csv export content type is csv', async () => {
   const res = await fetch(url('/api/staff/reservations/export.csv'), { headers: { cookie } });
   assert.equal(res.status, 200);

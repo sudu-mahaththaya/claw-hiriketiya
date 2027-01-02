@@ -279,3 +279,32 @@ export type StaffActivityItem = {
   detail: string;
   createdAt: string;
 };
+
+export type TicketType = {
+  id: number;
+  event_id: number;
+  name: string;
+  price: number;
+  quantity: number;
+  sold: number;
+  available: number;
+  description: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Ticket = {
+  id: number;
+  ticket_type_id: number;
+  event_id: number;
+  buyer_name: string;
+  buyer_email: string;
+  buyer_phone: string;
+  qr_code: string;
+  status: 'valid' | 'checked_in' | 'cancelled';
+  checked_in_at: string | null;
+  created_at: string;
+  updated_at: string;
+  type_name?: string;
+  price?: number;
+};

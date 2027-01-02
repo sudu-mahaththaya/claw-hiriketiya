@@ -1735,6 +1735,148 @@ app.get('/sitemap.xml', (req, res) => {
     .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 });
 
+
+/* ------------------------------------------------------------------ */
+/* Public API — tickets                                                */
+/* ------------------------------------------------------------------ */
+
+app.get('/api/public/tickets/:eventId', (req, res) => {
+  const eventId = Number(req.params.eventId);
+  if (!Number.isInteger(eventId) || eventId <= 0) throw new HttpError('That event id is not valid.', 400);
+  const event = db.prepare('SELECT id FROM events WHERE id = ?').get(eventId);
+  if (!event) throw new HttpError('That night was not found.', 404);
+  const types = db.prepare('SELECT * FROM ticket_types WHERE event_id = ? ORDER BY id ASC').all(eventId)
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      price: r.price,
+      quantity: r.quantity,
+      sold: r.sold,
+      available: Math.max(0, r.quantity - r.sold),
+      description: r.description,
+    }));
+  res.json({ ticketTypes: types });
+});
+
+app.post('/api/tickets/purchase', (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const ticketTypeId = Number(body.ticketTypeId);
+  if (!Number.isInteger(ticketTypeId) || ticketTypeId <= 0) throw new HttpError('Choose a valid ticket type.', 400);
+  const qty = Number(body.quantity || 1);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10) throw new HttpError('Quantity must be between 1 and 10.', 400);
+  const name = text(body.name, { label: 'Name', max: 120, required: true });
+  const email = text(body.email, { label: 'Email', max: 160 });
+  const phone = text(body.phone, { label: 'Phone', max: 40 });
+
+  const tt = db.prepare('SELECT * FROM ticket_types WHERE id = ?').get(ticketTypeId);
+  if (!tt) throw new HttpError('That ticket type was not found.', 404);
+  if (tt.sold + qty > tt.quantity) throw new HttpError('Not enough tickets available.', 409);
+
+  const now = nowIso();
+  const tickets = [];
+  for (let i = 0; i < qty; i++) {
+    const qr = crypto.randomUUID();
+    const info = db.prepare(
+      'INSERT INTO tickets (ticket_type_id, event_id, buyer_name, buyer_email, buyer_phone, qr_code, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(ticketTypeId, tt.event_id, name, email, phone, qr, 'valid', now, now);
+    tickets.push({ id: Number(info.lastInsertRowid), qrCode: qr });
+  }
+  db.prepare('UPDATE ticket_types SET sold = sold + ?, updated_at = ? WHERE id = ?').run(qty, now, ticketTypeId);
+  logActivity(null, 'ticket_purchase', `${qty} ticket(s) purchased for event ${tt.event_id}`);
+  res.status(201).json({ tickets, ticketType: { id: tt.id, name: tt.name, price: tt.price } });
+});
+
+/* ------------------------------------------------------------------ */
+/* Staff API — tickets                                                 */
+/* ------------------------------------------------------------------ */
+
+app.get('/api/staff/ticket-types', requireStaff, (req, res) => {
+  const eventId = req.query.eventId ? Number(req.query.eventId) : null;
+  let rows;
+  if (eventId && Number.isInteger(eventId) && eventId > 0) {
+    rows = db.prepare('SELECT * FROM ticket_types WHERE event_id = ? ORDER BY id ASC').all(eventId);
+  } else {
+    rows = db.prepare('SELECT * FROM ticket_types ORDER BY event_id ASC, id ASC').all();
+  }
+  res.json({ ticketTypes: rows.map((r) => ({ ...r, available: Math.max(0, r.quantity - r.sold) })) });
+});
+
+app.post('/api/staff/ticket-types', requireStaff, (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const eventId = Number(body.eventId);
+  if (!Number.isInteger(eventId) || eventId <= 0) throw new HttpError('Choose a valid event.', 400);
+  const event = db.prepare('SELECT id FROM events WHERE id = ?').get(eventId);
+  if (!event) throw new HttpError('That event was not found.', 404);
+  const name = text(body.name, { label: 'Name', max: 80, required: true });
+  const price = Number(body.price || 0);
+  if (!Number.isFinite(price) || price < 0) throw new HttpError('Price must be 0 or more.', 400);
+  const quantity = Number(body.quantity || 0);
+  if (!Number.isInteger(quantity) || quantity < 0) throw new HttpError('Quantity must be 0 or more.', 400);
+  const description = text(body.description || '', { label: 'Description', max: 200 });
+  const now = nowIso();
+  const info = db.prepare(
+    'INSERT INTO ticket_types (event_id, name, price, quantity, sold, description, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?)',
+  ).run(eventId, name, price, quantity, description, now, now);
+  const row = db.prepare('SELECT * FROM ticket_types WHERE id = ?').get(Number(info.lastInsertRowid));
+  logActivity(req.staff.id, 'ticket_type_create', `Created ticket type ${name} for event ${eventId}`);
+  res.status(201).json({ ticketType: { ...row, available: row.quantity - row.sold } });
+});
+
+app.put('/api/staff/ticket-types/:id', requireStaff, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw new HttpError('That id is not valid.', 400);
+  const row = db.prepare('SELECT * FROM ticket_types WHERE id = ?').get(id);
+  if (!row) throw new HttpError('That ticket type was not found.', 404);
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const name = body.name !== undefined ? text(body.name, { label: 'Name', max: 80, required: true }) : row.name;
+  const price = body.price !== undefined ? Number(body.price) : row.price;
+  if (!Number.isFinite(price) || price < 0) throw new HttpError('Price must be 0 or more.', 400);
+  const quantity = body.quantity !== undefined ? Number(body.quantity) : row.quantity;
+  if (!Number.isInteger(quantity) || quantity < row.sold) throw new HttpError('Quantity cannot be less than sold.', 400);
+  const description = body.description !== undefined ? text(body.description, { label: 'Description', max: 200 }) : row.description;
+  const now = nowIso();
+  db.prepare('UPDATE ticket_types SET name = ?, price = ?, quantity = ?, description = ?, updated_at = ? WHERE id = ?').run(name, price, quantity, description, now, id);
+  const updated = db.prepare('SELECT * FROM ticket_types WHERE id = ?').get(id);
+  logActivity(req.staff.id, 'ticket_type_update', `Updated ticket type ${id}`);
+  res.json({ ticketType: { ...updated, available: updated.quantity - updated.sold } });
+});
+
+app.delete('/api/staff/ticket-types/:id', requireStaff, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw new HttpError('That id is not valid.', 400);
+  const row = db.prepare('SELECT * FROM ticket_types WHERE id = ?').get(id);
+  if (!row) throw new HttpError('That ticket type was not found.', 404);
+  if (row.sold > 0) throw new HttpError('Cannot delete a ticket type with sold tickets.', 409);
+  db.prepare('DELETE FROM ticket_types WHERE id = ?').run(id);
+  logActivity(req.staff.id, 'ticket_type_delete', `Deleted ticket type ${id}`);
+  res.status(204).send();
+});
+
+app.get('/api/staff/tickets', requireStaff, (req, res) => {
+  const eventId = req.query.eventId ? Number(req.query.eventId) : null;
+  let rows;
+  if (eventId && Number.isInteger(eventId) && eventId > 0) {
+    rows = db.prepare('SELECT t.*, tt.name AS type_name, tt.price FROM tickets t JOIN ticket_types tt ON tt.id = t.ticket_type_id WHERE t.event_id = ? ORDER BY t.created_at DESC').all(eventId);
+  } else {
+    rows = db.prepare('SELECT t.*, tt.name AS type_name, tt.price FROM tickets t JOIN ticket_types tt ON tt.id = t.ticket_type_id ORDER BY t.created_at DESC').all();
+  }
+  res.json({ tickets: rows });
+});
+
+app.post('/api/staff/tickets/check-in', requireStaff, (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const qrCode = text(body.qrCode, { label: 'QR code', max: 100, required: true });
+  const ticket = db.prepare('SELECT t.*, tt.name AS type_name FROM tickets t JOIN ticket_types tt ON tt.id = t.ticket_type_id WHERE t.qr_code = ?').get(qrCode);
+  if (!ticket) throw new HttpError('Ticket not found.', 404);
+  if (ticket.status === 'checked_in') throw new HttpError('Ticket already checked in.', 409);
+  if (ticket.status !== 'valid') throw new HttpError('Ticket is not valid.', 400);
+  const now = nowIso();
+  db.prepare('UPDATE tickets SET status = ?, checked_in_at = ?, updated_at = ? WHERE id = ?').run('checked_in', now, now, ticket.id);
+  logActivity(req.staff.id, 'ticket_checkin', `Checked in ticket ${ticket.id}`);
+  res.json({ ticket: { ...ticket, status: 'checked_in', checked_in_at: now } });
+});
+
+
 /* ------------------------------------------------------------------ */
 /* Staff API — reservations                                            */
 /* ------------------------------------------------------------------ */
