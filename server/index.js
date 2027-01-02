@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import multer from 'multer';
 import sharp from 'sharp';
 import nodemailer from 'nodemailer';
+import Stripe from 'stripe';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -285,6 +286,8 @@ async function sendTicketEmail(to, subject, html) {
     console.warn('[claw] Email send failed:', err?.message || err);
   }
 }
+
+const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 const app = express();
 
@@ -1782,6 +1785,38 @@ app.get('/api/public/tickets/:eventId', (req, res) => {
       description: r.description,
     }));
   res.json({ ticketTypes: types });
+});
+
+app.post('/api/tickets/payment-intent', async (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const ticketTypeId = Number(body.ticketTypeId);
+  const qty = Number(body.quantity || 1);
+  if (!Number.isInteger(ticketTypeId) || ticketTypeId <= 0) throw new HttpError('Choose a valid ticket type.', 400);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10) throw new HttpError('Quantity must be between 1 and 10.', 400);
+
+  const tt = db.prepare('SELECT * FROM ticket_types WHERE id = ?').get(ticketTypeId);
+  if (!tt) throw new HttpError('That ticket type was not found.', 404);
+  if (tt.sold + qty > tt.quantity) throw new HttpError('Not enough tickets available.', 409);
+
+  const amount = Math.round(tt.price * qty * 100); // cents
+  if (amount <= 0) {
+    // Free tickets — no payment needed
+    res.json({ clientSecret: null, free: true });
+    return;
+  }
+
+  if (!stripe) {
+    // Demo mode — simulate success
+    res.json({ clientSecret: 'demo_' + crypto.randomUUID(), free: false, demo: true });
+    return;
+  }
+
+  const paymentIntent = await stripe.paymentIntents.create({
+    amount,
+    currency: 'lkr',
+    metadata: { ticketTypeId: String(ticketTypeId), quantity: String(qty) },
+  });
+  res.json({ clientSecret: paymentIntent.client_secret, free: false });
 });
 
 app.post('/api/tickets/purchase', (req, res) => {
