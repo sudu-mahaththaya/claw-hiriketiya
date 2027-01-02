@@ -28,6 +28,9 @@ const MAPS_FALLBACK = 'https://www.google.com/maps/search/?api=1&query=CLAW+Hiri
 
 type Flyer = { src: string; caption: string };
 
+/**
+ * Derives the display status (live/upcoming/archived) for an event.
+ */
 function statusFor(event: EventItem): { label: string; live: boolean; soon?: boolean } {
   if (event.archived) return { label: 'Archived', live: false, soon: true };
   if (event.isLive) return { label: 'Happening now', live: true };
