@@ -5,6 +5,9 @@ import type { StaffActivityItem } from '../lib/types';
 import { PageHead, Notice } from './ui';
 import { useStaff } from './context';
 
+/**
+ * Operations admin page for managing venue operations.
+ */
 export default function OperationsPage() {
   const { toast } = useStaff();
   const [activity, setActivity] = useState<StaffActivityItem[]>([]);

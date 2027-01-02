@@ -10,6 +10,9 @@ import MediaPicker from './MediaPicker';
 /* Club gallery — order, images, captions and alt text                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Gallery management page for staff.
+ */
 export function GalleryPage() {
   const { overview, refreshOverview, toast } = useStaff();
   const [editing, setEditing] = useState<number | 'new' | null>(null);

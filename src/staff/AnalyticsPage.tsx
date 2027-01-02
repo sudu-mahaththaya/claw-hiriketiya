@@ -11,6 +11,9 @@ const PERIODS = [
   { days: 3650, label: 'All time' },
 ];
 
+/**
+ * Analytics dashboard page for staff.
+ */
 export default function AnalyticsPage() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState<AnalyticsResponse | null>(null);

@@ -8,6 +8,9 @@ import MediaPicker from './MediaPicker';
 
 type Tab = 'experience' | 'tickets' | 'visit' | 'faq';
 
+/**
+ * Site content CMS page for staff.
+ */
 export function ContentPage() {
   const { overview, refreshOverview, toast } = useStaff();
   const [draft, setDraft] = useState<SiteContent | null>(overview.content ?? null);

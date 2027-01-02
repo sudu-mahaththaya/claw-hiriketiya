@@ -10,6 +10,9 @@ import MediaPicker from './MediaPicker';
 /* Artists                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Artists management page for the staff desk.
+ */
 export function ArtistsPage() {
   const { overview, refreshOverview, toast } = useStaff();
   const [editing, setEditing] = useState<number | 'new' | null>(null);
@@ -282,6 +285,9 @@ function ArtistForm({
 /* Media library                                                       */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Media library management page.
+ */
 export function MediaPage() {
   const { overview, refreshOverview, toast } = useStaff();
   const [busy, setBusy] = useState(false);

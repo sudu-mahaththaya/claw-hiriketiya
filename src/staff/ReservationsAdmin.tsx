@@ -7,6 +7,9 @@ import { useStaff } from './context';
 
 const STATUSES: ReservationStatus[] = ['new', 'contacted', 'confirmed', 'cancelled'];
 
+/**
+ * Reservations management page for staff.
+ */
 export default function ReservationsPage() {
   const { toast } = useStaff();
   const [items, setItems] = useState<ReservationItem[]>([]);

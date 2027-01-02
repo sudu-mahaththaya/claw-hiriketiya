@@ -12,6 +12,9 @@ type Props = {
   allowEmpty?: boolean;
 };
 
+/**
+ * Media picker component for selecting artwork from the library.
+ */
 export default function MediaPicker({ value, onChange, label = 'Artwork', allowEmpty = false }: Props) {
   const { overview, refreshOverview } = useStaff();
   const [open, setOpen] = useState(false);
