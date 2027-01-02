@@ -18,5 +18,13 @@ export default defineConfig({
   build: {
     outDir: process.env.VITE_OUT_DIR || 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom'],
+          icons: ['lucide-react'],
+        },
+      },
+    },
   },
 });
