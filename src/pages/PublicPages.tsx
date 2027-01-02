@@ -17,6 +17,7 @@ const labelCls = 'text-[11px] font-semibold uppercase tracking-[0.28em] text-[va
 const btnPrimary = 'c-btn c-btn-gold min-h-[48px]';
 const btnOutline = 'c-btn c-btn-ghost min-h-[48px]';
 
+/** Loading spinner shown while page data fetches. */
 function LoadingScreen() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--paper)] px-6 text-center text-[var(--ink)]">
@@ -29,6 +30,10 @@ function LoadingScreen() {
   );
 }
 
+/**
+ * Error state shown when a page fails to load.
+ * Optionally includes a retry button and home link.
+ */
 function ErrorScreen({ message, onRetry, home = false }: { message: string; onRetry?: () => void; home?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--paper)] px-6 text-center text-[var(--ink)]">
@@ -52,10 +57,16 @@ function ErrorScreen({ message, onRetry, home = false }: { message: string; onRe
   );
 }
 
+/**
+ * Type guard: checks if an error is a 404 Not Found response.
+ */
 function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
+/**
+ * Home page component rendering the main venue landing experience.
+ */
 export function HomePage() {
   const [data, setData] = useState<PublicHome | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +102,9 @@ export function HomePage() {
   );
 }
 
+/**
+ * Individual event detail page with hero, lineup, FAQs, and flyer gallery.
+ */
 export function EventPage() {
   const { slug = '' } = useParams();
   const [data, setData] = useState<PublicEventResponse | null>(null);
@@ -142,6 +156,9 @@ export function EventPage() {
 
 type GalleryEntry = { src: string; caption: string; alt: string; event: EventItem };
 
+/**
+ * Reusable artwork frame component for displaying event flyers.
+ */
 function ArtworkFrame({
   src,
   alt,
@@ -179,6 +196,9 @@ function ArtworkFrame({
   );
 }
 
+/**
+ * Card component for displaying an event summary in a list.
+ */
 function EventCard({ event }: { event: EventItem }) {
   const onSale = event.ticketsOnSale && !event.archived;
   const copy = ticketStatusCopy(event);
@@ -231,6 +251,9 @@ function EventCard({ event }: { event: EventItem }) {
   );
 }
 
+/**
+ * Events index page listing all upcoming and past events.
+ */
 export function EventsIndexPage() {
   const [data, setData] = useState<PublicEventsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
