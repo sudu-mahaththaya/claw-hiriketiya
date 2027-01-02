@@ -14,6 +14,8 @@ import {
 import '../club.css';
 import { ApiError, api, track } from '../lib/api';
 import { displayPhone, ticketStatusCopy, ticketUrl, whatsappLink } from '../lib/links';
+import { TicketPurchase } from '../components/TicketPurchase';
+import type { TicketType } from '../lib/types';
 import type { EventItem, PublicEventResponse, Settings } from '../lib/types';
 
 const FALLBACK_SETTINGS: Settings = {
@@ -50,6 +52,7 @@ export default function ClubEventPage() {
   const [showTop, setShowTop] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [ticketTypes, setTicketTypes] = useState<TicketType[]>([]);
   const closeLbRef = useRef<HTMLButtonElement>(null);
 
   const settings = data?.settings || FALLBACK_SETTINGS;
@@ -80,6 +83,11 @@ export default function ClubEventPage() {
     api<PublicEventResponse>(`/api/public/events/${encodeURIComponent(slug)}`)
       .then((result) => {
         if (!cancelled) setData(result);
+        if (!cancelled && result.event?.id) {
+          api<{ ticketTypes: TicketType[] }>(`/api/public/tickets/${result.event.id}`)
+            .then((r) => { if (!cancelled) setTicketTypes(r.ticketTypes); })
+            .catch(() => {});
+        }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -378,6 +386,22 @@ export default function ClubEventPage() {
             </div>
           </div>
         </section>
+
+        {/* CLAW Ticketing */}
+        {ticketTypes.length > 0 && !event.archived && (
+          <section id="tickets">
+            <div className="club-wrap">
+              <div className="club-sec-head">
+                <div>
+                  <p className="club-eyebrow">Tickets — CLAW</p>
+                  <h2 className="club-h2">Buy tickets <em>here.</em></h2>
+                </div>
+                <p className="club-lead">Tickets sold directly by CLAW. Instant confirmation, QR code entry.</p>
+              </div>
+              <TicketPurchase eventId={event.id} ticketTypes={ticketTypes} />
+            </div>
+          </section>
+        )}
 
         {/* 02 Lineup */}
         <section id="lineup">
