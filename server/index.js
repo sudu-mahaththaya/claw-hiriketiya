@@ -4,7 +4,6 @@ import LRU from 'lru-cache';
 import { DatabaseSync } from 'node:sqlite';
 import multer from 'multer';
 import sharp from 'sharp';
-import nodemailer from 'nodemailer';
 import Stripe from 'stripe';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -262,31 +261,6 @@ function pickImage(value, label, fallback = '') {
   return cleaned;
 }
 const distDir = path.join(rootDir, 'dist');
-/**
- * Sends a ticket confirmation email if SMTP is configured.
- * Silently skips if SMTP env vars are missing.
- */
-async function sendTicketEmail(to, subject, html) {
-  const host = process.env.SMTP_HOST;
-  if (!host || !to) return;
-  try {
-    const transporter = nodemailer.createTransport({
-      host,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_SECURE === '1',
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-    });
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'CLAW Hiriketiya <noreply@clawhiriketiya.com>',
-      to,
-      subject,
-      html,
-    });
-  } catch (err) {
-    console.warn('[claw] Email send failed:', err?.message || err);
-  }
-}
-
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 const app = express();
@@ -1844,17 +1818,6 @@ app.post('/api/tickets/purchase', (req, res) => {
   }
   db.prepare('UPDATE ticket_types SET sold = sold + ?, updated_at = ? WHERE id = ?').run(qty, now, ticketTypeId);
   logActivity(null, 'ticket_purchase', `${qty} ticket(s) purchased for event ${tt.event_id}`);
-
-  // Send confirmation email if buyer provided an email and SMTP is configured.
-  if (email) {
-    const qrList = tickets.map((t) => `<li>Ticket #${t.id}: ${t.qrCode}</li>`).join('');
-    const html = `<h2>Your CLAW tickets are confirmed!</h2>
-      <p>${qty} × ${tt.name}</p>
-      <p>Show these QR codes at the door. Screenshots are not accepted.</p>
-      <ul>${qrList}</ul>
-      <p>See you at CLAW Hiriketiya!</p>`;
-    void sendTicketEmail(email, `Your CLAW tickets — ${tt.name}`, html);
-  }
 
   res.status(201).json({ tickets, ticketType: { id: tt.id, name: tt.name, price: tt.price } });
 });

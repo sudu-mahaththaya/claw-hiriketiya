@@ -16,7 +16,6 @@ export function TicketPurchase({ eventId, ticketTypes }: TicketPurchaseProps) {
   const [selectedType, setSelectedType] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [purchasing, setPurchasing] = useState(false);
   const [result, setResult] = useState<{ tickets: { id: number; qrCode: string }[]; ticketType: { name: string; price: number } } | null>(null);
@@ -30,7 +29,7 @@ export function TicketPurchase({ eventId, ticketTypes }: TicketPurchaseProps) {
     try {
       const res = await api<{ tickets: { id: number; qrCode: string }[]; ticketType: { name: string; price: number } }>('/api/tickets/purchase', {
         method: 'POST',
-        body: { ticketTypeId: selectedType, quantity, name, email, phone },
+        body: { ticketTypeId: selectedType, quantity, name, phone },
       });
       setResult(res);
     } catch (e) {
@@ -97,10 +96,6 @@ export function TicketPurchase({ eventId, ticketTypes }: TicketPurchaseProps) {
           <div className="club-field">
             <label htmlFor="ticket-name">Name</label>
             <input id="ticket-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required />
-          </div>
-          <div className="club-field">
-            <label htmlFor="ticket-email">Email (optional)</label>
-            <input id="ticket-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" />
           </div>
           <div className="club-field">
             <label htmlFor="ticket-phone">Phone (optional)</label>
