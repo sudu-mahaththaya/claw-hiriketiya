@@ -20,6 +20,13 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [tickets, setTickets] = useState<any[]>([]);
+
+  useEffect(() => {
+    api<{ tickets: any[] }>('/api/staff/tickets')
+      .then((r) => setTickets(r.tickets))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -307,6 +314,27 @@ export default function AnalyticsPage() {
           </section>
         </div>
       ) : null}
+
+      {/* Ticket sales summary */}
+      {tickets.length > 0 && (
+        <section className="staff-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold mb-4">CLAW ticket sales</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="text-center">
+              <p className="text-2xl font-bold">{tickets.length}</p>
+              <p className="text-xs text-[var(--ink)]/60">Total tickets sold</p>
+            </div>
+            <div className="text-center">
+              <p className="text-2xl font-bold">{tickets.filter((t) => t.status === 'checked_in').length}</p>
+              <p className="text-xs text-[var(--ink)]/60">Checked in</p>
+            </div>
+            <div className="text-center">
+              <p className="text-2xl font-bold">{tickets.filter((t) => t.status === 'valid').length}</p>
+              <p className="text-xs text-[var(--ink)]/60">Pending entry</p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {error && !data && (
         <div className="mt-6">
