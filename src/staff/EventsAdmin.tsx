@@ -604,6 +604,12 @@ function TicketsDoorForm({ event, onUpdated }: FormProps) {
   const [entryRules, setEntryRules] = useState(event.entryRules.join('\n'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ticketTypes, setTicketTypes] = useState<any[]>([]);
+  const [newTypeName, setNewTypeName] = useState('');
+  const [newTypePrice, setNewTypePrice] = useState('0');
+  const [newTypeQty, setNewTypeQty] = useState('0');
+  const [newTypeDesc, setNewTypeDesc] = useState('');
+  const [ttBusy, setTtBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -627,6 +633,41 @@ function TicketsDoorForm({ event, onUpdated }: FormProps) {
       setError(err instanceof Error ? err.message : 'Could not save ticket and door details.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    api<{ ticketTypes: any[] }>(`/api/staff/ticket-types?eventId=${event.id}`)
+      .then((r) => setTicketTypes(r.ticketTypes))
+      .catch(() => {});
+  }, [event.id]);
+
+  const createTicketType = async () => {
+    if (!newTypeName.trim()) return;
+    setTtBusy(true);
+    try {
+      const res = await api<{ ticketType: any }>('/api/staff/ticket-types', {
+        method: 'POST',
+        body: { eventId: event.id, name: newTypeName, price: Number(newTypePrice), quantity: Number(newTypeQty), description: newTypeDesc },
+      });
+      setTicketTypes((prev) => [...prev, res.ticketType]);
+      setNewTypeName('');
+      setNewTypePrice('0');
+      setNewTypeQty('0');
+      setNewTypeDesc('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create ticket type.');
+    } finally {
+      setTtBusy(false);
+    }
+  };
+
+  const deleteTicketType = async (id: number) => {
+    try {
+      await api(`/api/staff/ticket-types/${id}`, { method: 'DELETE' });
+      setTicketTypes((prev) => prev.filter((t) => t.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete ticket type.');
     }
   };
 
@@ -736,6 +777,46 @@ function TicketsDoorForm({ event, onUpdated }: FormProps) {
         night, this happens by itself.
       </Notice>
       {error && <Notice tone="error" role="alert">{error}</Notice>}
+
+      {/* CLAW own ticket types */}
+      <div className="mt-8 border-t border-[var(--gold)]/30 pt-6">
+        <h3 className="text-lg font-semibold mb-4">CLAW ticket types</h3>
+        <p className="text-sm text-[var(--ink)]/70 mb-4">Create ticket types that visitors can buy directly on the event page.</p>
+        {ticketTypes.length > 0 && (
+          <div className="flex flex-col gap-2 mb-4">
+            {ticketTypes.map((tt) => (
+              <div key={tt.id} className="flex items-center justify-between border border-[var(--gold)]/30 rounded p-3">
+                <div>
+                  <span className="font-semibold">{tt.name}</span>
+                  <span className="ml-2 text-sm text-[var(--ink)]/60">LKR {tt.price} · {tt.sold}/{tt.quantity} sold</span>
+                  {tt.description && <p className="text-xs text-[var(--ink)]/50 mt-1">{tt.description}</p>}
+                </div>
+                <button type="button" className="staff-btn staff-btn-danger text-xs" onClick={() => deleteTicketType(tt.id)}>
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="grid gap-3 md:grid-cols-4">
+          <Field label="Name" htmlFor="tt-name">
+            <input id="tt-name" className="staff-input" value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} placeholder="General Admission" />
+          </Field>
+          <Field label="Price (LKR)" htmlFor="tt-price">
+            <input id="tt-price" type="number" className="staff-input" value={newTypePrice} onChange={(e) => setNewTypePrice(e.target.value)} min="0" />
+          </Field>
+          <Field label="Quantity" htmlFor="tt-qty">
+            <input id="tt-qty" type="number" className="staff-input" value={newTypeQty} onChange={(e) => setNewTypeQty(e.target.value)} min="0" />
+          </Field>
+          <Field label="Description" htmlFor="tt-desc">
+            <input id="tt-desc" className="staff-input" value={newTypeDesc} onChange={(e) => setNewTypeDesc(e.target.value)} placeholder="Optional" />
+          </Field>
+        </div>
+        <button type="button" className="staff-btn staff-btn-primary mt-3" onClick={createTicketType} disabled={ttBusy}>
+          {ttBusy ? 'Creating…' : 'Add ticket type'}
+        </button>
+      </div>
+
       <SaveRow busy={busy} note="Saves ticket buttons, the ticket note, and every rule in the Entry rules window." />
     </form>
   );
