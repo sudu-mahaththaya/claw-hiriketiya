@@ -186,6 +186,9 @@ export default function StaffApp() {
   );
 }
 
+/**
+ * Loading spinner shown while staff session is being verified.
+ */
 function StaffLoading({ label = 'Checking your session…' }: { label?: string }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[var(--paper)] px-6 text-center text-[var(--ink)]">
@@ -215,6 +218,9 @@ const STAFF_NAV = [
   { to: '/staff/settings', label: 'Settings', icon: SettingsIcon, end: false },
 ];
 
+/**
+ * Returns CSS classes for a navigation item based on active state.
+ */
 function navItemClass(active: boolean, mobile = false) {
   if (mobile) {
     return `inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
@@ -230,6 +236,9 @@ function navItemClass(active: boolean, mobile = false) {
   }`;
 }
 
+/**
+ * Main staff shell layout with sidebar navigation and content area.
+ */
 function StaffShell({
   user,
   onSignOut,
@@ -330,6 +339,9 @@ function StaffShell({
 /* Login                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Staff login form component.
+ */
 function StaffLogin({ onLoggedIn }: { onLoggedIn: (user: StaffUser) => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -469,6 +481,9 @@ function StaffLogin({ onLoggedIn }: { onLoggedIn: (user: StaffUser) => void }) {
 /* Overview                                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Hook that returns the current time, updating at the given interval.
+ */
 function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -478,6 +493,9 @@ function useNow(intervalMs = 1000) {
   return now;
 }
 
+/**
+ * Live countdown display for an event's start/end times.
+ */
 function Countdown({ startsAt, endsAt }: { startsAt: string; endsAt: string }) {
   const now = useNow();
   const start = new Date(startsAt).getTime();
@@ -524,6 +542,9 @@ function Countdown({ startsAt, endsAt }: { startsAt: string; endsAt: string }) {
   );
 }
 
+/**
+ * Staff overview dashboard showing live event, stats, and quick actions.
+ */
 function OverviewPage() {
   const { overview } = useStaff();
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
@@ -704,6 +725,9 @@ function OverviewPage() {
 /* Settings                                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Staff settings page for configuring site-wide options.
+ */
 function SettingsPage() {
   const { overview, refreshOverview, toast } = useStaff();
   const [draft, setDraft] = useState<Settings>(overview.settings);
