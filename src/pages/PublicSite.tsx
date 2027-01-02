@@ -42,6 +42,10 @@ const NAV: readonly (readonly [string, string, string])[] = [
   ['07', 'Visit', 'visit'],
 ];
 
+/**
+ * Wrapper that animates children into view on scroll.
+ * Respects the `delay` prop for staggered reveals.
+ */
 function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -72,6 +76,9 @@ function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; 
   );
 }
 
+/**
+ * Section heading with numbered index and title.
+ */
 function SectionHead({ index, title }: { index: string; title: string }) {
   return (
     <div className="flex items-baseline gap-4 border-t border-[var(--gold)] pt-5">
@@ -81,12 +88,18 @@ function SectionHead({ index, title }: { index: string; title: string }) {
   );
 }
 
+/**
+ * Checks if a source URL points to a video file.
+ */
 function isVideoSrc(src: string) {
   return /\.(mp4|webm|mov|ogg|m4v)(\?|$)/i.test(src);
 }
 
 type Plate = { src: string; alt: string; caption: string; muted?: boolean; placeholder?: string };
 
+/**
+ * Arch-shaped plate component for displaying gallery images.
+ */
 function ArchPlate({
   plate,
   caption,
@@ -153,6 +166,9 @@ function ArchPlate({
   );
 }
 
+/**
+ * Rotating badge displaying an event date.
+ */
 function RotatingBadge({ date }: { date: string }) {
   return (
     <div
@@ -179,6 +195,10 @@ function RotatingBadge({ date }: { date: string }) {
   );
 }
 
+/**
+ * Hook that computes a live countdown to an event's start/end.
+ * Returns days, hours, minutes, seconds remaining.
+ */
 function useCountdown(startsAt: string, endsAt: string) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -197,16 +217,25 @@ function useCountdown(startsAt: string, endsAt: string) {
   };
 }
 
+/**
+ * Appends 'PM' to a time value if it lacks an AM/PM suffix.
+ */
 function withPeriod(value: string): string {
   const clean = value.trim();
   if (!clean) return '';
   return /[.!?]$/.test(clean) ? clean : `${clean}.`;
 }
 
+/**
+ * Formats an ISO date into an iCalendar-compatible timestamp.
+ */
 function icsStamp(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
 
+/**
+ * Extracts initials from a person's name for avatar display.
+ */
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'CLAW';
@@ -222,6 +251,10 @@ type PublicSiteProps = {
   variant?: 'home' | 'event';
 };
 
+/**
+ * Main public site component rendering the venue landing page.
+ * Displays hero, experience, tickets, gallery, and visit sections.
+ */
 export default function PublicSite({ settings, event, archive, variant = 'home' }: PublicSiteProps) {
   const archived = event.archived;
   const onSale = event.ticketsOnSale && !archived;
@@ -1363,6 +1396,9 @@ export default function PublicSite({ settings, event, archive, variant = 'home' 
 }
 
 /* Empty site: no upcoming and no archived nights yet. */
+/**
+ * Fallback page shown when no event data is available.
+ */
 export function EmptySite({ settings }: { settings: Settings }) {
   const wa = generalWhatsapp(settings, null);
   return (
